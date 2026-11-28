@@ -573,15 +573,16 @@ test.describe('layout & a11y', () => {
         }),
       )
     await expect(nav.getByRole('button', { name: 'היסטוריה' })).toBeVisible()
-    expect(await onTop()).toEqual([true, true, true, true])
+    expect(await onTop()).toEqual([true, true, true, true, true])
     // labels + selected state are visible, not only icons
     await expect(nav.getByRole('button', { name: 'היום' })).toHaveAttribute('aria-current', 'page')
     await expect(nav).toContainText('היסטוריה')
     await expect(nav).toContainText('צילום')
+    await expect(nav).toContainText('תכנון')
     // add a meal, and tap the dock while the sheet is still animating away
     await addText(page, '3 ביצים')
     await page.getByRole('dialog').getByRole('button', { name: 'אישור' }).click()
-    expect(await onTop()).toEqual([true, true, true, true])
+    expect(await onTop()).toEqual([true, true, true, true, true])
     await nav.getByRole('button', { name: 'היסטוריה' }).click()
     await expect(page.getByRole('heading', { name: 'היסטוריה' })).toBeVisible()
     await expect(nav.getByRole('button', { name: 'היסטוריה' })).toHaveAttribute('aria-current', 'page')

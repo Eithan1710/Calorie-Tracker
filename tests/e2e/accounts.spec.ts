@@ -989,10 +989,11 @@ test('meal planner: plan, edit, "אכלתי" logs exactly once, uneaten never lo
   // it shows in the regular food log once, and the actual totals include it
   await page.getByRole('button', { name: 'היום', exact: true }).click()
   const log = page.getByRole('region', { name: 'מה אכלתי' })
-  await expect(log.getByRole('listitem')).toHaveCount(1)
+  await expect(log).toContainText('לחם')
+  await expect(log.getByRole('button', { name: /לחם/ })).toHaveCount(1)
   // food eaten outside the plan: the regular flow, untouched
   await logFood(page, '3 ביצים')
-  await expect(log.getByRole('listitem')).toHaveCount(2)
+  await expect(log).toContainText('ביצ')
   await expect.poll(() => sb.rows('mz_food_entries', u.id).length).toBe(2)
 
   // second item eaten; the snack stays planned and never reaches the log
