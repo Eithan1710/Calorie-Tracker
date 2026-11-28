@@ -4,9 +4,9 @@ import { useSyncExternalStore } from 'react'
 import { getSupabase } from './supabase'
 import { hasSupabase } from './config'
 import {
-  applyHealthRow, applyWeightRow, exercisesForDate, foodForDate, getState, markClean, markWeightsDirty, onLocalChange, updateSettings, upsertExercise, upsertFood, upsertPlan,
+  applyHealthRow, applyWeightRow, exercisesForDate, foodForDate, getState, markClean, markWeightsDirty, onLocalChange, updateSettings, upsertExercise, upsertFood, upsertPlan, upsertPlanWorkout,
 } from '../data/store'
-import type { Exercise, FoodEntry, HealthDay, PlanItem, WeightEntry } from '../data/types'
+import type { Exercise, FoodEntry, HealthDay, PlanItem, PlanWorkout, WeightEntry } from '../data/types'
 import { summarizeDay } from '../domain/day'
 import { isValidProfile } from '../domain/energy'
 import { dayTarget, isValidTarget, TARGET_PRESETS, type GoalPhase } from '../domain/goal'
@@ -136,7 +136,41 @@ const rowToPlan = (r: PlanRow): PlanItem => ({
   updated_at: r.updated_at,
   deleted: Boolean(r.deleted_at),
 })
-/** the planner table before 20261128000000_meal_plan.sql: plans stay on the device until it exists */
+const planWorkoutToRow = (w: PlanWorkout, uid: string) => ({
+  id: w.id,
+  user_id: uid,
+  date: w.date,
+  type: w.type,
+  duration_min: w.duration_min != null ? Math.round(w.duration_min * 10) / 10 : null,
+  distance_km: w.distance_km != null ? Math.round(w.distance_km * 100) / 100 : null,
+  intensity: w.intensity ?? null,
+  rest: w.rest ?? null,
+  muscles: w.muscles ?? [],
+  volume_kg: w.volume_kg != null ? Math.round(w.volume_kg) : null,
+  outside_health: Boolean(w.outside_health),
+  done_at: w.done_at ?? null,
+  created_at: w.created_at,
+  updated_at: w.updated_at,
+  deleted_at: w.deleted ? w.updated_at : null,
+})
+type PlanWorkoutRow = ReturnType<typeof planWorkoutToRow>
+const rowToPlanWorkout = (r: PlanWorkoutRow): PlanWorkout => ({
+  id: r.id,
+  date: r.date,
+  type: r.type,
+  duration_min: r.duration_min != null ? Number(r.duration_min) : undefined,
+  distance_km: r.distance_km != null ? Number(r.distance_km) : undefined,
+  intensity: r.intensity ?? undefined,
+  rest: r.rest ?? undefined,
+  muscles: Array.isArray(r.muscles) && r.muscles.length ? r.muscles : undefined,
+  volume_kg: r.volume_kg != null ? Number(r.volume_kg) : undefined,
+  outside_health: r.outside_health ? true : undefined,
+  done_at: r.done_at ?? null,
+  created_at: r.created_at,
+  updated_at: r.updated_at,
+  deleted: Boolean(r.deleted_at),
+})
+/** the planner tables before their migrations: plans stay on the device until they exist */
 const tableMissing = (e: { code?: string; message?: string } | null) => Boolean(e && (e.code === 'PGRST205' || e.code === '42P01'))
 
 const exToRow = (e: Exercise, uid: string) => ({
@@ -299,6 +333,12 @@ async function push() {
     if (error && !tableMissing(error)) throw error
     if (!error && getState().userId === userId) markClean('plan', sentVersion(dirtyPlan, (p) => p.id))
   }
+  const dirtyPlanWorkouts = Object.values(getState().planWorkouts).filter((w) => w.dirty)
+  if (dirtyPlanWorkouts.length) {
+    const { error } = await sb.from('mz_plan_workouts').upsert(dirtyPlanWorkouts.map((w) => planWorkoutToRow(w, userId!)))
+    if (error && !tableMissing(error)) throw error
+    if (!error && getState().userId === userId) markClean('planWorkouts', sentVersion(dirtyPlanWorkouts, (w) => w.id))
+  }
 
   // cached per-day numbers in mz_daily_summaries (a server-side copy of what the app shows).
   // Rewritten whenever a day's inputs change here — food, workouts, steps — and also when a
@@ -391,7 +431,7 @@ async function pull() {
   const sinceIso = since ? new Date(new Date(since).getTime() - 120_000).toISOString() : '1970-01-01T00:00:00Z'
   const startedAt = new Date().toISOString()
 
-  const [food, ex, health, weights, plan] = await Promise.all([
+  const [food, ex, health, weights, plan, planWorkouts] = await Promise.all([
     sb.from('mz_food_entries').select('*').eq('user_id', userId).gt('updated_at', sinceIso).limit(5000),
     sb.from('mz_exercises').select('*').eq('user_id', userId).gt('updated_at', sinceIso).limit(5000),
     sb.from('mz_health_data').select('*').eq('user_id', userId).gt('updated_at', sinceIso).limit(5000),
@@ -399,12 +439,14 @@ async function pull() {
     // server late (offline device, wrong clock) or never reached it is found either way
     sb.from('mz_weights').select('date, weight_kg, created_at, updated_at, deleted_at').eq('user_id', userId).limit(10000),
     sb.from('mz_meal_plan_items').select('*').eq('user_id', userId).gt('updated_at', sinceIso).limit(5000),
+    sb.from('mz_plan_workouts').select('*').eq('user_id', userId).gt('updated_at', sinceIso).limit(5000),
   ])
   if (food.error) throw food.error
   if (ex.error) throw ex.error
   if (health.error) throw health.error
   if (weights.error && !weightsTableMissing(weights.error)) throw weights.error
   if (plan.error && !tableMissing(plan.error)) throw plan.error
+  if (planWorkouts.error && !tableMissing(planWorkouts.error)) throw planWorkouts.error
 
   const s = getState()
   if (s.userId !== userId) return // signed out / switched account meanwhile
@@ -441,6 +483,11 @@ async function pull() {
     const local = getState().plan[row.id]
     if (local?.dirty && local.updated_at > row.updated_at) continue
     upsertPlan(rowToPlan(row), { fromServer: true })
+  }
+  for (const row of (planWorkouts.error ? [] : (planWorkouts.data ?? [])) as PlanWorkoutRow[]) {
+    const local = getState().planWorkouts[row.id]
+    if (local?.dirty && local.updated_at > row.updated_at) continue
+    upsertPlanWorkout(rowToPlanWorkout(row), { fromServer: true })
   }
   if (!weights.error) reconcileWeights((weights.data ?? []) as WeightRow[])
   updateSettings({ lastPulledAt: startedAt })

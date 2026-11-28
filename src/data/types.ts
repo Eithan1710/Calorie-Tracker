@@ -60,6 +60,26 @@ export interface PlanItem extends Syncable {
   created_at: string
 }
 
+/**
+ * A workout planned for a day (תכנון אכילה → אימונים). Counts only in the planner's expected burn;
+ * "עשיתי" logs it as an Exercise with the same id (idempotent, like "אכלתי").
+ */
+export interface PlanWorkout extends Syncable {
+  date: string
+  type: ExerciseType
+  duration_min?: number
+  distance_km?: number
+  intensity?: Intensity
+  rest?: RestStyle
+  muscles?: MuscleGroup[]
+  volume_kg?: number
+  /** it won't be in Apple Health (no watch / phone aside) → once done, its estimate is added to the burn */
+  outside_health?: boolean
+  /** when "עשיתי" was tapped (null/absent = still only planned) */
+  done_at?: string | null
+  created_at: string
+}
+
 export interface Exercise extends Syncable {
   date: string
   type: ExerciseType

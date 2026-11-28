@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { Sheet, PrimaryButton, NumberField, Segmented } from '../primitives'
 import { deleteExercise, exercisesForDate, getState, upsertExercise, useStore } from '../../data/store'
-import type { Exercise } from '../../data/types'
+import type { Exercise, PlanWorkout } from '../../data/types'
 import { isValidProfile, paceSecPerKm, workoutDisplay, type ExerciseInput, type ExerciseType, type Intensity, type Lift, type MuscleGroup, type RestStyle } from '../../domain/energy'
 import { toDayWorkout } from '../../domain/day'
 import { dayEnergy } from '../../domain/expenditure'
@@ -76,7 +76,12 @@ export function strengthDetails(e: Pick<Exercise, 'muscles' | 'volume_kg' | 'lif
   return parts.filter(Boolean).join(' · ')
 }
 
-export function ExerciseSheet({ open, onClose, date }: { open: boolean; onClose: () => void; date: string }) {
+/**
+ * Log a workout — or, with `onPlan`, plan one in the planner: same fields and estimate, saved to the
+ * plan (it counts only in the expected burn until marked "עשיתי").
+ */
+export function ExerciseSheet({ open, onClose, date, onPlan }: { open: boolean; onClose: () => void; date: string; onPlan?: (w: PlanWorkout) => void }) {
+  const planning = Boolean(onPlan)
   const profile = useStore((s) => s.settings.profile)
   const exMap = useStore((s) => s.exercise)
   const existing = useMemo(() => exercisesForDate({ ...getState(), exercise: exMap }, date), [exMap, date])
@@ -130,6 +135,27 @@ export function ExerciseSheet({ open, onClose, date }: { open: boolean; onClose:
   const save = () => {
     if (!valid) return
     const now = new Date().toISOString()
+    if (onPlan) {
+      onPlan({
+        id: newId(),
+        date,
+        type,
+        distance_km: input.distanceKm,
+        duration_min: minutes ? Math.round(minutes * 10) / 10 : undefined,
+        intensity: hasDistance && input.distanceKm ? undefined : intensity,
+        rest: type === 'strength' ? rest : undefined,
+        muscles: type === 'strength' && muscles.length ? muscles : undefined,
+        volume_kg: input.volumeKg ? Math.round(input.volumeKg) : undefined,
+        outside_health: outside || undefined,
+        done_at: null,
+        created_at: now,
+        updated_at: now,
+      })
+      haptic(18)
+      onClose()
+      showToast(`${EXERCISE_META[type].emoji} נוסף לתכנון · ~${fmt(kcal)} ${KCAL}`)
+      return
+    }
     const ex: Exercise = {
       id: newId(),
       date,
@@ -157,15 +183,15 @@ export function ExerciseSheet({ open, onClose, date }: { open: boolean; onClose:
     <Sheet
       open={open}
       onClose={onClose}
-      title="אימון"
+      title={planning ? 'אימון מתוכנן' : 'אימון'}
       footer={
         <PrimaryButton className="w-full" onClick={save} disabled={!valid}>
-          {valid && kcal ? `הוסף · ~${fmt(kcal)} ${KCAL}` : 'הוסף אימון'}
+          {planning ? (valid && kcal ? `הוסף לתכנון · ~${fmt(kcal)} ${KCAL}` : 'הוסף לתכנון') : valid && kcal ? `הוסף · ~${fmt(kcal)} ${KCAL}` : 'הוסף אימון'}
         </PrimaryButton>
       }
     >
       <div className="flex flex-col gap-5 pt-1">
-        {existing.length > 0 && (
+        {!planning && existing.length > 0 && (
           <ul className="flex flex-col gap-1" aria-label="אימונים היום">
             {existing.map((e) => {
               const w = lines.get(e.id)
@@ -210,7 +236,7 @@ export function ExerciseSheet({ open, onClose, date }: { open: boolean; onClose:
             })}
           </ul>
         )}
-        {appleActive && (
+        {appleActive && !planning && (
           <p className="-mt-2 text-sm text-ink-3">
             היום יש אנרגיה פעילה מ-Apple Health, והיא כבר כוללת אימונים שנמדדו בשעון או נכתבו מ-Strava/Hevy. אימון שתוסיף כאן לא יתווסף לשריפה, אלא אם תסמן שהוא לא נמדד.
           </p>
@@ -300,10 +326,10 @@ export function ExerciseSheet({ open, onClose, date }: { open: boolean; onClose:
           </>
         )}
 
-        {appleActive && (
-          <label className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface-2 px-4 text-[15px]">
-            <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={outside} onChange={(ev) => setOutside(ev.target.checked)} />
-            האימון לא נמדד ב-Apple Health — להוסיף את ההערכה לשריפה
+        {(appleActive || planning) && (
+          <label className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface-2 px-4 py-2 text-[15px]">
+            <input type="checkbox" className="size-4 shrink-0 accent-[var(--ink)]" checked={outside} onChange={(ev) => setOutside(ev.target.checked)} />
+            {planning ? 'לא יימדד ב-Apple Health (בלי שעון / בלי הטלפון) — להוסיף לשריפה כשאסמן ״עשיתי״' : 'האימון לא נמדד ב-Apple Health — להוסיף את ההערכה לשריפה'}
           </label>
         )}
 

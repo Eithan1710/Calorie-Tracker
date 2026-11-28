@@ -1038,3 +1038,62 @@ test('meal planner: plan, edit, "אכלתי" logs exactly once, uneaten never lo
   await expect(page.getByTestId('plan-item')).toHaveCount(1)
   expect(sb.rejectedWrites).toBe(0)
 })
+
+test('meal planner: planned workouts count in the expected burn only; "עשיתי" logs exactly once', async ({ page }) => {
+  const u = sb.addUser('איתן', '123456')
+  ;(sb.tables.mz_profiles ??= []).push(profileRow(u.id, { weight_kg: 60 }))
+  await page.goto('/')
+  await login(page, 'איתן', '123456')
+  await expect(page.getByRole('heading', { name: 'היום' })).toBeVisible()
+  await page.getByRole('button', { name: 'תכנון' }).click()
+  const burn = async () => Number(((await page.getByTestId('plan-burn').locator('.num').first().textContent()) ?? '').replace(/[^\d]/g, ''))
+  await expect.poll(burn).toBeGreaterThan(1000)
+  const before = await burn()
+
+  // plan a 60-minute strength session
+  await page.getByRole('button', { name: 'הוסף אימון לתכנון' }).click()
+  const d = page.getByRole('dialog')
+  await expect(d).toContainText('אימון מתוכנן')
+  await d.getByRole('button', { name: '60', exact: true }).click()
+  await d.getByRole('button', { name: /הוסף לתכנון/ }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect.poll(() => sb.rows('mz_plan_workouts', u.id).length).toBe(1)
+  const planned = sb.rows('mz_plan_workouts', u.id)[0] as { id: string; type: string; duration_min: number }
+  expect(planned).toMatchObject({ type: 'strength', duration_min: 60 })
+  // the expected burn goes up; the actual workouts don't change
+  await expect.poll(burn).toBeGreaterThan(before + 100)
+  await expect(page.getByTestId('plan-burn-workouts')).toContainText('מאימונים מתוכננים')
+  expect(sb.rows('mz_exercises', u.id)).toHaveLength(0)
+  const withWorkout = await burn()
+
+  // "עשיתי" twice before the screen updates → exactly one workout, with the planned workout's id
+  await page.getByRole('button', { name: 'עשיתי: כוח' }).evaluate((b: HTMLElement) => {
+    b.click()
+    b.click()
+  })
+  await expect(page.getByTestId('plan-workout')).toHaveAttribute('data-done', 'true')
+  await expect.poll(() => sb.rows('mz_exercises', u.id).length).toBe(1)
+  expect(sb.rows('mz_exercises', u.id)[0]).toMatchObject({ id: planned.id, type: 'strength', duration_min: 60, date: '2026-10-06' })
+  // now a real workout: the expected burn is the same, counted once (not planned + done)
+  await expect.poll(async () => Math.abs((await burn()) - withWorkout)).toBeLessThanOrEqual(2)
+
+  // undo: the workout leaves the log, the plan counts it again as planned
+  await page.getByRole('button', { name: 'בטל עשיתי: כוח' }).click()
+  await expect.poll(() => sb.rows('mz_exercises', u.id)[0]?.deleted_at).toBeTruthy()
+  await expect(page.getByTestId('plan-workout')).toHaveAttribute('data-done', 'false')
+  await expect.poll(async () => Math.abs((await burn()) - withWorkout)).toBeLessThanOrEqual(2)
+
+  // removed from the plan: back to the burn without it, never logged
+  await page.getByRole('button', { name: 'הסר אימון: כוח' }).click()
+  await expect.poll(() => sb.rows('mz_plan_workouts', u.id)[0]?.deleted_at).toBeTruthy()
+  await expect.poll(async () => Math.abs((await burn()) - before)).toBeLessThanOrEqual(2)
+
+  // a future day: planned workouts count in its expected burn, "עשיתי" waits for the day
+  await page.getByRole('button', { name: 'יום הבא' }).click()
+  await page.getByRole('button', { name: 'הוסף אימון לתכנון' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '45', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /הוסף לתכנון/ }).click()
+  await expect(page.getByRole('button', { name: 'עשיתי: כוח' })).toBeDisabled()
+  await expect(page.getByTestId('plan-burn-workouts')).toBeVisible()
+  expect(sb.rejectedWrites).toBe(0)
+})

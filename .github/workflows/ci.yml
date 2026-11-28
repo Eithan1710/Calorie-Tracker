@@ -151,6 +151,8 @@ jobs:
           grep -q 'weight checks passed' weights.log
           $P -f supabase/tests/meal_plan.sql 2>&1 | tee meal_plan.log
           grep -q 'meal plan checks passed' meal_plan.log
+          $P -f supabase/tests/plan_workouts.sql 2>&1 | tee plan_workouts.log
+          grep -q 'plan workouts checks passed' plan_workouts.log
       - name: Calorie target (migrations twice + constraints)
         run: |
           set -e

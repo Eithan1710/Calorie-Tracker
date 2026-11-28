@@ -11,8 +11,9 @@ on:
       migration:
         description: Migration file
         type: choice
-        default: 20261128000000_meal_plan.sql
+        default: 20261128100000_plan_workouts.sql
         options:
+          - 20261128100000_plan_workouts.sql
           - 20261128000000_meal_plan.sql
           - 20261120000000_routine_off.sql
           - 20261110000000_favorites.sql

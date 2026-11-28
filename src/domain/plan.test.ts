@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { entryFromPlan, expectedBalance, isEaten, newPlanItem, planDayTotals, planForDate, planGrams } from './plan'
-import type { FoodEntry, PlanItem } from '../data/types'
+import { entryFromPlan, exerciseFromPlan, expectedBalance, expectedWorkouts, isEaten, isWorkoutDone, newPlanItem, planDayTotals, planForDate, planGrams, planWorkoutsForDate } from './plan'
+import type { FoodEntry, PlanItem, PlanWorkout } from '../data/types'
 
 const NOW = '2026-11-28T10:00:00.000Z'
 let n = 0
@@ -72,5 +72,34 @@ describe('meal planner', () => {
 
   it('quantity = the grams of the planned item', () => {
     expect(planGrams(plan('g', 1))).toBe(100)
+  })
+})
+
+describe('planned workouts', () => {
+  const w = (id: string, o: Partial<PlanWorkout> = {}): PlanWorkout => ({ id, date: '2026-11-28', type: 'strength', duration_min: 60, intensity: 'moderate', done_at: null, created_at: NOW, updated_at: NOW, ...o })
+
+  it('"עשיתי" = a workout entry with the same id and the planned details', () => {
+    const ex = exerciseFromPlan(w('w1', { muscles: ['legs'], outside_health: true }), NOW)
+    expect(ex).toMatchObject({ id: 'w1', date: '2026-11-28', type: 'strength', duration_min: 60, intensity: 'moderate', origin: 'manual', outside_health: true, deleted: false })
+    expect(ex.muscles).toEqual(['legs'])
+    // measured by Apple Health (Hevy / the phone): logged without the "add on top" flag
+    expect(exerciseFromPlan(w('w2'), NOW).outside_health).toBeUndefined()
+  })
+
+  it('only planned workouts not done yet feed the expected burn, always as "add the estimate"', () => {
+    const a = w('a')
+    const b = w('b', { type: 'run', duration_min: 30 })
+    const ex = { b: { deleted: false } }
+    const expected = expectedWorkouts([a, b], ex, NOW)
+    expect(expected.map((e) => e.id)).toEqual(['a'])
+    expect(expected[0].outside_health).toBe(true)
+    expect(isWorkoutDone(b, ex)).toBe(true)
+    expect(isWorkoutDone(b, { b: { deleted: true } })).toBe(false)
+    expect(isWorkoutDone({ ...a, done_at: NOW }, {})).toBe(true)
+  })
+
+  it('a day: live planned workouts in the order added', () => {
+    const items = { x: w('x', { created_at: '2026-11-28T09:00:00Z' }), y: w('y', { created_at: '2026-11-28T08:00:00Z' }), z: w('z', { deleted: true }), t: w('t', { date: '2026-11-29' }) }
+    expect(planWorkoutsForDate(items, '2026-11-28').map((i) => i.id)).toEqual(['y', 'x'])
   })
 })
