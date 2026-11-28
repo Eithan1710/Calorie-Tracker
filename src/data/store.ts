@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { getAll, putMany, clearAll, dbNameFor, dropDatabase, LEGACY_DB, selectDatabase } from './idb'
-import { DEFAULT_SETTINGS, type Exercise, type FoodEntry, type HealthDay, type PlanItem, type Settings, type WeightEntry } from './types'
-import { entryFromPlan, isEaten } from '../domain/plan'
+import { DEFAULT_SETTINGS, type Exercise, type FoodEntry, type HealthDay, type PlanItem, type PlanWorkout, type Settings, type WeightEntry } from './types'
+import { entryFromPlan, exerciseFromPlan, isEaten, isWorkoutDone } from '../domain/plan'
 
 /**
  * Local-first store. Everything renders from memory; IndexedDB persists
@@ -26,6 +26,8 @@ export interface State {
   weights: Record<string, WeightEntry>
   /** the meal planner's items by id — never part of the actual totals */
   plan: Record<string, PlanItem>
+  /** the planner's workouts by id — only in the expected burn until done */
+  planWorkouts: Record<string, PlanWorkout>
 }
 
 const LEGACY_SETTINGS_KEY = 'maazan:settings'
@@ -46,7 +48,7 @@ function loadSettings(key: string): Settings {
   return readSettings(key) ?? { ...DEFAULT_SETTINGS }
 }
 
-let state: State = { ready: false, userId: null, settings: { ...DEFAULT_SETTINGS }, food: {}, exercise: {}, health: {}, weights: {}, plan: {} }
+let state: State = { ready: false, userId: null, settings: { ...DEFAULT_SETTINGS }, food: {}, exercise: {}, health: {}, weights: {}, plan: {}, planWorkouts: {} }
 const listeners = new Set<() => void>()
 const changeHooks = new Set<() => void>()
 
@@ -89,14 +91,15 @@ export async function initStore(userId: string | null = null): Promise<void> {
   settingsKey = settingsKeyFor(userId)
   selectDatabase(dbNameFor(userId))
   // render settings immediately; records follow from IndexedDB
-  state = { ready: false, userId, settings: loadSettings(settingsKey), food: {}, exercise: {}, health: {}, weights: {}, plan: {} }
+  state = { ready: false, userId, settings: loadSettings(settingsKey), food: {}, exercise: {}, health: {}, weights: {}, plan: {}, planWorkouts: {} }
   emit()
-  const [food, exercise, health, weights, plan] = await Promise.all([
+  const [food, exercise, health, weights, plan, planWorkouts] = await Promise.all([
     getAll<FoodEntry>('food'),
     getAll<Exercise>('exercise'),
     getAll<HealthDay>('health'),
     getAll<WeightEntry>('weights'),
     getAll<PlanItem>('plan'),
+    getAll<PlanWorkout>('planWorkouts'),
   ])
   if (state.userId !== userId) return // account switched meanwhile
   state = {
@@ -107,13 +110,14 @@ export async function initStore(userId: string | null = null): Promise<void> {
     health: Object.fromEntries(health.map((h) => [h.date, h])),
     weights: Object.fromEntries(weights.map((w) => [w.date, w])),
     plan: byId(plan),
+    planWorkouts: byId(planWorkouts),
   }
   emit()
 }
 
 /** Forget the in-memory account (logout). */
 export function resetStore() {
-  state = { ready: false, userId: null, settings: { ...DEFAULT_SETTINGS }, food: {}, exercise: {}, health: {}, weights: {}, plan: {} }
+  state = { ready: false, userId: null, settings: { ...DEFAULT_SETTINGS }, food: {}, exercise: {}, health: {}, weights: {}, plan: {}, planWorkouts: {} }
   settingsKey = LEGACY_SETTINGS_KEY
   selectDatabase(LEGACY_DB)
   emit()
@@ -121,7 +125,7 @@ export function resetStore() {
 
 /** True when the account's local copy has changes the server hasn't received. */
 export function hasUnsyncedChanges(s: State = state): boolean {
-  return [...Object.values(s.food), ...Object.values(s.exercise), ...Object.values(s.health), ...Object.values(s.weights), ...Object.values(s.plan)].some((r) => r.dirty)
+  return [...Object.values(s.food), ...Object.values(s.exercise), ...Object.values(s.health), ...Object.values(s.weights), ...Object.values(s.plan), ...Object.values(s.planWorkouts)].some((r) => r.dirty)
 }
 
 /** Delete an account's local copy from this device (after logout, once everything is synced). */
@@ -281,6 +285,37 @@ export function unmarkPlanEaten(id: string) {
   upsertPlan({ ...p, eaten_at: null })
 }
 
+export function upsertPlanWorkout(w: PlanWorkout, opts: { fromServer?: boolean } = {}) {
+  const rec: PlanWorkout = opts.fromServer ? { ...w, dirty: false } : { ...w, updated_at: now(), dirty: true }
+  state = { ...state, planWorkouts: { ...state.planWorkouts, [rec.id]: rec } }
+  emit()
+  void putMany('planWorkouts', [rec])
+  if (!opts.fromServer) localChanged()
+}
+
+export function deletePlanWorkout(id: string) {
+  const cur = state.planWorkouts[id]
+  if (cur) upsertPlanWorkout({ ...cur, deleted: true })
+}
+
+/** "עשיתי": logs the planned workout under its own id (idempotent, like markPlanEaten). */
+export function markPlanWorkoutDone(id: string): boolean {
+  const w = state.planWorkouts[id]
+  const ex = state.exercise[id]
+  if (!w || w.deleted || (ex && isWorkoutDone(w, state.exercise))) return false
+  const ts = now()
+  upsertExercise(exerciseFromPlan(w, ts, ex))
+  upsertPlanWorkout({ ...w, done_at: ts })
+  return true
+}
+
+export function unmarkPlanWorkoutDone(id: string) {
+  const w = state.planWorkouts[id]
+  if (!w) return
+  if (state.exercise[id] && !state.exercise[id].deleted) deleteExercise(id)
+  upsertPlanWorkout({ ...w, done_at: null })
+}
+
 // ── exercise ──────────────────────────────────────────────────────────────
 
 export function upsertExercise(ex: Exercise, opts: { fromServer?: boolean } = {}) {
@@ -400,7 +435,7 @@ export function applyWeightRow(rec: Omit<WeightEntry, 'dirty'>) {
  * a record changed again while the request was in flight (a quick correction, an undo)
  * keeps its dirty flag, so the newer version is pushed next — never silently dropped.
  */
-export function markClean(kind: 'food' | 'exercise' | 'health' | 'weights' | 'plan', sent: { key: string; updated_at: string }[]) {
+export function markClean(kind: 'food' | 'exercise' | 'health' | 'weights' | 'plan' | 'planWorkouts', sent: { key: string; updated_at: string }[]) {
   if (!sent.length) return
   const coll = { ...state[kind] } as Record<string, { dirty?: boolean; updated_at: string }>
   const changed: unknown[] = []
@@ -431,7 +466,7 @@ export function markWeightsDirty(dates: string[]) {
 
 export async function wipeLocalData() {
   await clearAll()
-  state = { ...state, food: {}, exercise: {}, health: {}, weights: {}, plan: {} }
+  state = { ...state, food: {}, exercise: {}, health: {}, weights: {}, plan: {}, planWorkouts: {} }
   emit()
 }
 

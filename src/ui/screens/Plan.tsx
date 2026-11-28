@@ -1,10 +1,13 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2, Undo2 } from 'lucide-react'
-import { deletePlan, exercisesForDate, foodForDate, markPlanEaten, unmarkPlanEaten, upsertPlan, useStore } from '../../data/store'
-import type { Analysis, Meal, PlanItem } from '../../data/types'
+import { deletePlan, deletePlanWorkout, exercisesForDate, foodForDate, markPlanEaten, markPlanWorkoutDone, unmarkPlanEaten, unmarkPlanWorkoutDone, upsertPlan, upsertPlanWorkout, useStore } from '../../data/store'
+import type { Analysis, Meal, PlanItem, PlanWorkout } from '../../data/types'
+import { isValidProfile, workoutDisplay } from '../../domain/energy'
+import { toExerciseInput } from '../../domain/day'
+import { EXERCISE_META } from '../exerciseMeta'
 import { summarizeDay } from '../../domain/day'
 import { addDays, dayTarget, toDateKey } from '../../domain/goal'
-import { entryFromPlan, expectedBalance, isEaten, PLAN_MEALS, planDayTotals, planForDate, planGrams, type BalanceKind } from '../../domain/plan'
+import { entryFromPlan, exerciseFromPlan, expectedBalance, expectedWorkouts, isEaten, isWorkoutDone, PLAN_MEALS, planDayTotals, planForDate, planGrams, planWorkoutsForDate, type BalanceKind } from '../../domain/plan'
 import { routineContextOf } from '../../domain/routine'
 import { GhostButton, PrimaryButton, Sheet } from '../primitives'
 import { dateLong, dayTitle, fmt, KCAL } from '../format'
@@ -25,9 +28,10 @@ const BALANCE_STYLE: Record<BalanceKind, { label: string; color: string; soft: s
  * Planned items never touch the actual totals; "אכלתי" logs one into the regular food log
  * (domain/plan.ts explains why that can't create duplicates).
  */
-export function Plan({ date, onDate, onAdd }: { date: string; onDate: (d: string) => void; onAdd: (meal: Meal) => void }) {
+export function Plan({ date, onDate, onAdd, onAddWorkout }: { date: string; onDate: (d: string) => void; onAdd: (meal: Meal) => void; onAddWorkout: () => void }) {
   const today = toDateKey(new Date())
   const planMap = useStore((s) => s.plan)
+  const planWorkoutMap = useStore((s) => s.planWorkouts)
   const foodMap = useStore((s) => s.food)
   const exercise = useStore((s) => s.exercise)
   const health = useStore((s) => s.health)
@@ -42,10 +46,16 @@ export function Plan({ date, onDate, onAdd }: { date: string; onDate: (d: string
     // the expected burn comes from the app's one expenditure model (Apple Health when it has the day,
     // otherwise the estimate), fed with the day as planned — so digestion follows the planned food too
     const uneaten = items.filter((p) => !isEaten(p, foodMap)).map((p) => entryFromPlan(p, p.updated_at))
+    // planned workouts not done yet are added to the expected burn (they haven't happened, so Apple
+    // Health can't have them); a done one is a regular workout and follows the usual rules
+    const workouts = planWorkoutsForDate(planWorkoutMap, date)
+    const plannedEx = expectedWorkouts(workouts, exercise, new Date().toISOString())
+    const profile = settings.profile
+    const workoutKcal = isValidProfile(profile) ? Math.round(plannedEx.reduce((s, e) => s + workoutDisplay(toExerciseInput(e), profile).kcal, 0)) : 0
     const expected = summarizeDay({
       date,
       food: [...dayFood, ...uneaten],
-      exercises: exercisesForDate({ exercise }, date),
+      exercises: [...exercisesForDate({ exercise }, date), ...plannedEx],
       steps: health[date]?.steps ?? 0,
       health: health[date],
       profile: settings.profile,
@@ -54,8 +64,8 @@ export function Plan({ date, onDate, onAdd }: { date: string; onDate: (d: string
       routine: routineContextOf(settings, Object.values(exercise)),
       weights,
     })
-    return { items, totals, burn: expected.burned, energy: expected.energy }
-  }, [planMap, foodMap, exercise, health, settings, weights, date])
+    return { items, workouts, workoutKcal, totals, burn: expected.burned, energy: expected.energy }
+  }, [planMap, planWorkoutMap, foodMap, exercise, health, settings, weights, date])
 
   const isFuture = date > today
   const estimated = isFuture || !view.energy || view.energy.mode === 'estimate' || view.energy.partial
@@ -113,6 +123,7 @@ export function Plan({ date, onDate, onAdd }: { date: string; onDate: (d: string
           <div className="rounded-2xl bg-surface-2 p-3" data-testid="plan-burn">
             <p className="text-xs text-ink-3">שריפה צפויה{estimated && <span className="ms-1 rounded-full bg-surface px-1.5 py-0.5 text-[11px]">הערכה</span>}</p>
             <p className="num text-xl font-bold">{fmt(view.burn)}</p>
+            {view.workoutKcal > 0 && <p className="text-[11px] text-ink-3" data-testid="plan-burn-workouts">כולל ~{fmt(view.workoutKcal)} מאימונים מתוכננים</p>}
           </div>
           <div className="rounded-2xl p-3" style={{ background: style.soft }} data-testid="plan-balance">
             <p className="text-xs" style={{ color: style.color }}>
@@ -152,6 +163,25 @@ export function Plan({ date, onDate, onAdd }: { date: string; onDate: (d: string
             </section>
           )
         })}
+        <section aria-label="אימונים" className="card p-3" data-testid="plan-workouts">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 className="font-semibold">
+              <span aria-hidden>🏋️</span> אימונים
+            </h2>
+            <button type="button" onClick={onAddWorkout} className="pressable flex min-h-10 items-center gap-1 rounded-full bg-surface-2 px-3 text-sm font-medium" aria-label="הוסף אימון לתכנון">
+              <Plus className="size-4" aria-hidden /> הוסף
+            </button>
+          </div>
+          {view.workouts.length === 0 ? (
+            <p className="px-1 pt-2 text-sm text-ink-3">אין אימון מתוכנן · אימון שתוסיף ייכנס לשריפה הצפויה</p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {view.workouts.map((w) => (
+                <WorkoutRow key={w.id} w={w} done={isWorkoutDone(w, exercise)} canDo={!isFuture} />
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       <PlanItemSheet id={editing} onClose={() => setEditing(null)} />
@@ -279,3 +309,63 @@ function PlanItemSheet({ id, onClose }: { id: string | null; onClose: () => void
 }
 
 const toAnalysis = (p: PlanItem): Analysis => ({ title: p.title, emoji: p.emoji, items: p.items, totals: p.totals, overall_confidence: p.confidence, clarification: null, provider: p.provider })
+
+function WorkoutRow({ w, done, canDo }: { w: PlanWorkout; done: boolean; canDo: boolean }) {
+  const profile = useStore((s) => s.settings.profile)
+  const meta = EXERCISE_META[w.type]
+  const kcal = isValidProfile(profile) ? workoutDisplay(toExerciseInput(exerciseFromPlan(w, w.updated_at)), profile).kcal : 0
+  const detail = [w.distance_km ? `${w.distance_km} ק״מ` : '', w.duration_min ? `${Math.round(w.duration_min)} דק׳` : ''].filter(Boolean).join(' · ')
+  const doIt = () => {
+    if (!markPlanWorkoutDone(w.id)) return
+    showToast(`${meta.emoji} נרשם באימונים`, { label: 'ביטול', run: () => unmarkPlanWorkoutDone(w.id) })
+  }
+  const remove = () => {
+    deletePlanWorkout(w.id)
+    showToast('הוסר מהתכנון', { label: 'ביטול', run: () => upsertPlanWorkout({ ...w, deleted: false }) })
+  }
+  return (
+    <li className={`flex items-center gap-2 rounded-2xl p-2 ${done ? 'bg-good-soft' : 'bg-surface-2'}`} data-testid="plan-workout" data-done={done ? 'true' : 'false'}>
+      <span className="text-xl" aria-hidden>
+        {meta.emoji}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{meta.label}</span>
+        <span className="block text-xs text-ink-3">
+          {detail}
+          {kcal > 0 && (
+            <>
+              {detail ? ' · ' : ''}~<span className="num">{fmt(kcal)}</span> {KCAL}
+            </>
+          )}
+          {w.outside_health ? ' · לא ב-Apple Health' : ''}
+        </span>
+      </span>
+      {done ? (
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="flex items-center gap-1 text-sm font-semibold text-good">
+            <Check className="size-4" aria-hidden /> בוצע
+          </span>
+          <button type="button" onClick={() => unmarkPlanWorkoutDone(w.id)} className="pressable grid size-10 place-items-center rounded-xl text-ink-3" aria-label={`בטל עשיתי: ${meta.label}`}>
+            <Undo2 className="size-4" />
+          </button>
+        </div>
+      ) : (
+        <>
+          <button type="button" onClick={remove} className="pressable grid size-10 shrink-0 place-items-center rounded-xl text-ink-3" aria-label={`הסר אימון: ${meta.label}`}>
+            <Trash2 className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={doIt}
+            disabled={!canDo}
+            title={canDo ? undefined : 'אפשר לסמן ביום עצמו'}
+            className="pressable min-h-11 shrink-0 rounded-xl bg-ink px-3.5 text-sm font-semibold text-inverse disabled:opacity-40"
+            aria-label={`עשיתי: ${meta.label}`}
+          >
+            עשיתי
+          </button>
+        </>
+      )}
+    </li>
+  )
+}

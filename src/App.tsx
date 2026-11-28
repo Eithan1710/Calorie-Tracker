@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, ClipboardList, Home, LineChart, Plus } from 'lucide-react'
-import { getState, upsertFood, upsertPlan, useStore } from './data/store'
+import { getState, upsertFood, upsertPlan, upsertPlanWorkout, useStore } from './data/store'
 import type { Meal } from './data/types'
 import { newPlanItem } from './domain/plan'
 import { newId } from '../supabase/functions/_shared/nutrition.ts'
@@ -97,6 +97,7 @@ export default function App() {
   const [planDate, setPlanDate] = useState(() => toDateKey(new Date()))
   const [planAdd, setPlanAdd] = useState<Meal | null>(null)
   const [planKey, setPlanKey] = useState(0)
+  const [planWorkout, setPlanWorkout] = useState(false)
   const idle = useIdle()
 
   // follow midnight: if the app stays open across days, "today" moves on
@@ -210,7 +211,7 @@ export default function App() {
       <main>
         {tab === 'plan' ? (
           <Suspense fallback={<Splash />}>
-            <Plan date={planDate} onDate={setPlanDate} onAdd={openPlanAdd} />
+            <Plan date={planDate} onDate={setPlanDate} onAdd={openPlanAdd} onAddWorkout={() => setPlanWorkout(true)} />
           </Suspense>
         ) : tab === 'today' ? (
           <Today
@@ -268,6 +269,11 @@ export default function App() {
       <Later when={sheet === 'exercise' || idle}>
         <ExerciseSheet open={sheet === 'exercise'} onClose={closeSheet} date={date} />
       </Later>
+      {planWorkout && (
+        <Suspense fallback={null}>
+          <ExerciseSheet open onClose={() => setPlanWorkout(false)} date={planDate} onPlan={(w) => upsertPlanWorkout(w)} />
+        </Suspense>
+      )}
       <Later when={sheet === 'steps' || idle}>
         <StepsSheet open={sheet === 'steps'} onClose={closeSheet} date={date} />
       </Later>

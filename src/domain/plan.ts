@@ -9,7 +9,7 @@
  * The day's expected intake = what is already in the food log (eaten planned items and anything
  * eaten outside the plan) + the planned items not eaten yet. Each calorie is counted once.
  */
-import type { FoodEntry, FoodItem, Meal, PlanItem, Totals } from '../data/types'
+import type { Exercise, FoodEntry, FoodItem, Meal, PlanItem, PlanWorkout, Totals } from '../data/types'
 
 /** Planner sections, in the order of the day. */
 export const PLAN_MEALS: { id: Meal; label: string; emoji: string }[] = [
@@ -127,4 +127,47 @@ export function newPlanItem(src: { title: string; emoji: string; items: FoodItem
     created_at: o.now,
     updated_at: o.now,
   }
+}
+
+// ── planned workouts ──────────────────────────────────────────────────────
+
+/** Done = the workout log has it (live) on this device; otherwise the plan's own mark. */
+export function isWorkoutDone(w: Pick<PlanWorkout, 'id' | 'done_at'>, exercise: Record<string, Pick<Exercise, 'deleted'>>): boolean {
+  const ex = exercise[w.id]
+  if (ex) return !ex.deleted
+  return Boolean(w.done_at)
+}
+
+export function planWorkoutsForDate(plan: Record<string, PlanWorkout>, date: string): PlanWorkout[] {
+  return Object.values(plan)
+    .filter((w) => w.date === date && !w.deleted)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+}
+
+/** The workout-log entry for "עשיתי": same id, the planned details as they are. */
+export function exerciseFromPlan(w: PlanWorkout, now: string, existing?: Pick<Exercise, 'created_at'>): Exercise {
+  return {
+    id: w.id,
+    date: w.date,
+    type: w.type,
+    duration_min: w.duration_min,
+    distance_km: w.distance_km,
+    intensity: w.intensity,
+    rest: w.rest,
+    muscles: w.muscles?.length ? [...w.muscles] : undefined,
+    volume_kg: w.volume_kg,
+    outside_health: w.outside_health || undefined,
+    origin: 'manual',
+    created_at: existing?.created_at ?? now,
+    updated_at: now,
+    deleted: false,
+  }
+}
+
+/**
+ * The planned workouts not done yet, as workouts for the EXPECTED burn: they haven't happened, so
+ * Apple Health can't have them — their estimate is always added (outside_health).
+ */
+export function expectedWorkouts(items: PlanWorkout[], exercise: Record<string, Pick<Exercise, 'deleted'>>, now: string): Exercise[] {
+  return items.filter((w) => !isWorkoutDone(w, exercise)).map((w) => ({ ...exerciseFromPlan(w, now), outside_health: true }))
 }
