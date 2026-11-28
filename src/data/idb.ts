@@ -7,8 +7,8 @@
  * import into an account.
  */
 
-const DB_VERSION = 3
-export const STORES = ['food', 'exercise', 'health', 'photos', 'weights'] as const
+const DB_VERSION = 4
+export const STORES = ['food', 'exercise', 'health', 'photos', 'weights', 'plan'] as const
 export type StoreName = (typeof STORES)[number]
 
 export const LEGACY_DB = 'maazan'
@@ -38,6 +38,8 @@ function open(name: string = current): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'path' })
         // body-weight log, one record per day
         if (!db.objectStoreNames.contains('weights')) db.createObjectStore('weights', { keyPath: 'date' })
+        // the meal planner's items (תכנון אכילה)
+        if (!db.objectStoreNames.contains('plan')) db.createObjectStore('plan', { keyPath: 'id' }).createIndex('date', 'date')
       }
       req.onsuccess = () => {
         const db = req.result

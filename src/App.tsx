@@ -1,6 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Camera, Home, LineChart, Plus } from 'lucide-react'
-import { getState, upsertFood, useStore } from './data/store'
+import { Camera, ClipboardList, Home, LineChart, Plus } from 'lucide-react'
+import { getState, upsertFood, upsertPlan, useStore } from './data/store'
+import type { Meal } from './data/types'
+import { newPlanItem } from './domain/plan'
+import { newId } from '../supabase/functions/_shared/nutrition.ts'
 import { isValidProfile } from './domain/energy'
 import { toDateKey } from './domain/goal'
 import { Today } from './ui/screens/Today'
@@ -19,6 +22,7 @@ import { fmt } from './ui/format'
 // so the first screen and the upload buttons are ready as early as possible.
 const History = lazy(() => import('./ui/screens/History').then((m) => ({ default: m.History })))
 const Weight = lazy(() => import('./ui/screens/Weight').then((m) => ({ default: m.Weight })))
+const Plan = lazy(() => import('./ui/screens/Plan').then((m) => ({ default: m.Plan })))
 const Login = lazy(() => import('./ui/screens/Login').then((m) => ({ default: m.Login })))
 const Onboarding = lazy(() => import('./ui/screens/Onboarding').then((m) => ({ default: m.Onboarding })))
 const LegacyImportSheet = lazy(() => import('./ui/sheets/LegacyImportSheet').then((m) => ({ default: m.LegacyImportSheet })))
@@ -27,7 +31,7 @@ const ExerciseSheet = lazy(() => import('./ui/sheets/ExerciseSheet').then((m) =>
 const StepsSheet = lazy(() => import('./ui/sheets/StepsSheet').then((m) => ({ default: m.StepsSheet })))
 const SettingsSheet = lazy(() => import('./ui/sheets/SettingsSheet').then((m) => ({ default: m.SettingsSheet })))
 
-type Tab = 'today' | 'history'
+type Tab = 'today' | 'history' | 'plan'
 type HistoryView = 'log' | 'weight'
 type SheetName = 'add' | 'exercise' | 'steps' | 'settings' | null
 
@@ -89,6 +93,10 @@ export default function App() {
   /** a fresh add sheet per opening: never a frame of the previous meal's result */
   const [addKey, setAddKey] = useState(0)
   const [reminder, setReminder] = useState(false)
+  /** the meal planner: its own day, and the meal a "+ הוסף" was tapped in */
+  const [planDate, setPlanDate] = useState(() => toDateKey(new Date()))
+  const [planAdd, setPlanAdd] = useState<Meal | null>(null)
+  const [planKey, setPlanKey] = useState(0)
   const idle = useIdle()
 
   // follow midnight: if the app stays open across days, "today" moves on
@@ -149,6 +157,14 @@ export default function App() {
     setTab('history')
     window.scrollTo({ top: 0 })
   }, [])
+  const goPlan = useCallback(() => {
+    setTab('plan')
+    window.scrollTo({ top: 0 })
+  }, [])
+  const openPlanAdd = useCallback((meal: Meal) => {
+    setPlanKey((k) => k + 1)
+    setPlanAdd(meal)
+  }, [])
 
   if (auth.status === 'unconfigured')
     return (
@@ -192,7 +208,11 @@ export default function App() {
   return (
     <>
       <main>
-        {tab === 'today' ? (
+        {tab === 'plan' ? (
+          <Suspense fallback={<Splash />}>
+            <Plan date={planDate} onDate={setPlanDate} onAdd={openPlanAdd} />
+          </Suspense>
+        ) : tab === 'today' ? (
           <Today
             date={date}
             reminder={reminder}
@@ -223,10 +243,25 @@ export default function App() {
         )}
       </main>
 
-      <Dock tab={tab} onToday={goToday} onHistory={goHistory} onAdd={openAdd} onPhoto={onPhoto} />
+      <Dock tab={tab} onToday={goToday} onPlan={goPlan} onHistory={goHistory} onAdd={openAdd} onPhoto={onPhoto} />
       <ReadyMark />
 
       <AddFoodSheet key={addKey} open={sheet === 'add'} onClose={closeSheet} date={date} initialPhoto={photo} />
+      {planAdd !== null && (
+        <AddFoodSheet
+          key={`plan-${planKey}`}
+          open
+          onClose={() => setPlanAdd(null)}
+          date={planDate}
+          initialPhoto={null}
+          initialMeal={planAdd}
+          onPlan={(food, meal) => {
+            const now = new Date().toISOString()
+            upsertPlan(newPlanItem(food, { id: newId(), date: planDate, meal, now, itemId: newId }))
+            showToast(`נוסף לתכנון · ${fmt(food.totals.calories)} קק״ל`)
+          }}
+        />
+      )}
       <Later when={entryId !== null || idle}>
         <EntrySheet entryId={entryId} onClose={() => setEntryId(null)} />
       </Later>
@@ -265,7 +300,7 @@ function ReadyMark() {
  * input: the system camera opens from the tap itself, with no script in between
  * (the reliable way on iOS, also in the installed app).
  */
-function Dock({ tab, onToday, onHistory, onAdd, onPhoto }: { tab: Tab; onToday: () => void; onHistory: () => void; onAdd: () => void; onPhoto: (f: File) => void }) {
+function Dock({ tab, onToday, onPlan, onHistory, onAdd, onPhoto }: { tab: Tab; onToday: () => void; onPlan: () => void; onHistory: () => void; onAdd: () => void; onPhoto: (f: File) => void }) {
   const input = useRef<HTMLInputElement>(null)
   return (
     <nav
@@ -275,10 +310,11 @@ function Dock({ tab, onToday, onHistory, onAdd, onPhoto }: { tab: Tab; onToday: 
     >
       <div className="flex w-full max-w-md items-stretch gap-1.5 rounded-[26px] border border-line bg-surface p-1.5 shadow-[var(--shadow-2)]">
         <DockItem active={tab === 'today'} label="היום" onClick={onToday} icon={<Home className="size-[22px]" aria-hidden />} />
-        <button type="button" onClick={onAdd} className="pressable flex min-h-14 flex-1 items-center justify-center gap-2 rounded-[20px] bg-ink text-[17px] font-semibold text-inverse">
-          <Plus className="size-6" strokeWidth={2.6} aria-hidden /> הוסף אוכל
+        <DockItem active={tab === 'plan'} label="תכנון" onClick={onPlan} icon={<ClipboardList className="size-[22px]" aria-hidden />} />
+        <button type="button" onClick={onAdd} aria-label="הוסף אוכל" className="pressable flex min-h-14 min-w-14 flex-1 items-center justify-center gap-1.5 rounded-[20px] bg-ink text-[17px] font-semibold text-inverse">
+          <Plus className="size-6 shrink-0" strokeWidth={2.6} aria-hidden /> <span className="max-[359px]:hidden">הוסף</span>
         </button>
-        <label className="pressable relative flex min-h-14 w-[64px] shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[20px] bg-surface-2 text-ink" aria-label="צלם אוכל"
+        <label className="pressable relative flex min-h-14 w-[56px] shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[20px] bg-surface-2 text-ink" aria-label="צלם אוכל"
           role="button"
           tabIndex={0}
           onKeyDown={(e) => {
@@ -321,7 +357,7 @@ function DockItem({ active, label, onClick, icon }: { active: boolean; label: st
       onClick={onClick}
       aria-label={label}
       aria-current={active ? 'page' : undefined}
-      className={`pressable flex min-h-14 w-[64px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[20px] transition-colors ${active ? 'bg-surface-2 text-ink' : 'text-ink-3'}`}
+      className={`pressable flex min-h-14 w-[56px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[20px] transition-colors ${active ? 'bg-surface-2 text-ink' : 'text-ink-3'}`}
     >
       {icon}
       <span className={`text-[11px] leading-none ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>

@@ -41,6 +41,25 @@ export interface FoodEntry extends Syncable {
   created_at: string
 }
 
+/**
+ * A food planned for a day (תכנון אכילה). Never part of the day's actual totals: "אכלתי" logs it into
+ * the food log as a FoodEntry with the same id (see domain/plan.ts), which keeps that step idempotent.
+ */
+export interface PlanItem extends Syncable {
+  date: string
+  meal: Meal
+  title: string
+  emoji: string
+  items: FoodItem[]
+  totals: Totals
+  confidence: number
+  provider: string
+  raw_text?: string
+  /** when "אכלתי" was tapped (null/absent = still only planned) */
+  eaten_at?: string | null
+  created_at: string
+}
+
 export interface Exercise extends Syncable {
   date: string
   type: ExerciseType
@@ -113,8 +132,6 @@ export interface Settings {
   officeSchedule?: OfficeSchedule | null
   /** the routine an iPhone can't see is not added (mz_profiles.routine_off) */
   routineOff?: boolean
-  /** the daily "anything the phone didn't see?" check: per date, activities answered "no" / the check skipped */
-  activityCheck?: Record<string, { no: string[]; skipped?: boolean }>
   /** creatine taken (start / loading / stop) — its water shows on the scale, see domain/creatine.ts */
   creatine?: Creatine | null
   /** favourite meals, logged again with one tap (newest first) — see domain/favorites.ts */
