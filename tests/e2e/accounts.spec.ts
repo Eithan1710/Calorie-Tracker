@@ -649,7 +649,7 @@ test('balance vs scale: pick any two weigh-ins', async ({ page }) => {
   await expect(page.getByTestId('weight-creatine-now')).toHaveCount(0)
 })
 
-test('work hours without the phone + the quick activity check: saved, estimated once, never asked twice', async ({ page }) => {
+test('work hours without the phone: saved, estimated once; no quick-completion card', async ({ page }) => {
   const u = sb.addUser('איתן', '123456')
   ;(sb.tables.mz_profiles ??= []).push(profileRow(u.id, { weight_kg: 60.1 }))
   // Tuesday, Apple Health snapshot from 12:30 (phone with him at lunch)
@@ -703,44 +703,13 @@ test('work hours without the phone + the quick activity check: saved, estimated 
   await expect.poll(burned).toBe(after)
   await expect.poll(() => (sb.rows('mz_profiles', u.id)[0]?.routine_schedule as { offDays?: string[] })?.offDays).toBeUndefined()
 
-  // the quick check: salsa (Apple Health didn't see it) → its estimate is added, once
-  const check = page.getByTestId('activity-check')
-  await check.getByRole('button', { name: /סלסה/ }).click()
-  await check.getByRole('radio', { name: '1.5 שע׳' }).click()
-  await expect(check.getByTestId('activity-check-estimate')).toContainText('יתווסף')
-  const beforeSalsa = await burned()
-  await check.getByRole('button', { name: 'כן, שמור' }).click()
-  await expect.poll(() => sb.rows('mz_exercises', u.id).map((r) => [r.type, r.duration_min, r.outside_health ?? false])).toEqual([['dance', 90, true]])
-  await expect.poll(burned).toBeGreaterThan(beforeSalsa + 150) // 90 min of salsa (MET 4.5) above rest
-  await expect(check.getByRole('button', { name: /סלסה/ })).toHaveCount(0) // not asked again
-  // gym recorded in Hevy → already inside Apple's Active Energy: recorded, nothing added
-  const total1 = await burned()
-  await check.getByRole('button', { name: /חדר כושר/ }).click()
-  await check.getByRole('radio', { name: '60 דק׳' }).click()
-  await expect(check.getByLabel(/Hevy/)).toBeChecked()
-  await check.getByRole('button', { name: 'כן, שמור' }).click()
-  await expect(page.getByText(/כבר בתוך Apple Health/)).toBeVisible()
-  await expect.poll(() => sb.rows('mz_exercises', u.id).length).toBe(2)
-  expect(sb.rows('mz_exercises', u.id).find((r) => r.type === 'strength')?.outside_health ?? false).toBe(false)
-  // nothing added for the gym; its hour simply isn't also costed as sitting at home (a few kcal less, never more)
-  const afterGym = await burned()
-  expect(afterGym).toBeLessThanOrEqual(total1)
-  expect(total1 - afterGym).toBeLessThan(30)
-  // "no" is remembered for the day
-  await check.getByRole('button', { name: /ריצה/ }).click()
-  await check.getByRole('button', { name: 'לא היום' }).click()
-  await expect(check.getByRole('button', { name: /ריצה/ })).toHaveCount(0)
-
-  // after a reload: the schedule, the answers and the activities are all still there
+  // after a reload: the schedule is still there; the old quick-completion card is gone
   await page.reload()
   await expect(page.getByRole('heading', { name: 'היום' })).toBeVisible()
   await expect(energy.getByText('שגרה בלי הטלפון')).toBeVisible()
-  await expect(page.getByTestId('activity-check').getByRole('button', { name: /ריצה|סלסה|חדר כושר/ })).toHaveCount(0)
-  await expect(page.getByTestId('activity-check').getByRole('button', { name: /טיפוס/ })).toBeVisible()
-  await page.screenshot({ path: 'docs/screenshots/accounts-routine-check.png', fullPage: true })
-  // skipping hides the check for the day
-  await page.getByTestId('activity-check').getByRole('button', { name: 'דלג' }).click()
   await expect(page.getByTestId('activity-check')).toHaveCount(0)
+  await expect(page.getByText('השלמה מהירה')).toHaveCount(0)
+  await page.screenshot({ path: 'docs/screenshots/accounts-routine-check.png', fullPage: true })
 })
 
 test('a device that synced the profile with an older app version still gets the work schedule (same timestamp)', async ({ page }) => {
@@ -950,4 +919,122 @@ test('the routine can be turned off: Apple numbers only, synced, office hours hi
   await expect(energy.getByText('שגרה בלי הטלפון')).toHaveCount(0)
   await expect(page.getByTestId('office-day')).toHaveCount(0)
   await expect.poll(burned).toBeLessThan(before)
+})
+
+test('meal planner: plan, edit, "אכלתי" logs exactly once, uneaten never logged, persists, future days', async ({ page }) => {
+  const u = sb.addUser('איתן', '123456')
+  ;(sb.tables.mz_profiles ??= []).push(profileRow(u.id, { weight_kg: 60 }))
+  await page.goto('/')
+  await login(page, 'איתן', '123456')
+  await expect(page.getByRole('heading', { name: 'היום' })).toBeVisible()
+  await page.getByRole('button', { name: 'תכנון' }).click()
+  const plan = page.getByTestId('plan-screen')
+  await expect(plan).toContainText('תכנון אכילה')
+  const expected = async () => Number(((await page.getByTestId('plan-expected-kcal').textContent()) ?? '').replace(/[^\d]/g, ''))
+  /** the screen's number vs the rows' (rounded to 0.1 kcal each): equal within rounding */
+  const near = (want: () => number) => async () => Math.abs((await expected()) - Math.round(want())) <= 1
+  await expect.poll(expected).toBe(0)
+
+  const planFood = async (meal: string, text: string) => {
+    await plan.getByRole('button', { name: `הוסף ל${meal}` }).click()
+    const d = page.getByRole('dialog')
+    await expect(d).toContainText('מה מתכננים לאכול?')
+    await d.getByLabel('תיאור האוכל').fill(text)
+    await d.getByRole('button', { name: 'חשב' }).click()
+    await d.getByRole('button', { name: 'הוסף לתכנון' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  await planFood('ארוחת צהריים', '2 פרוסות לחם')
+  await planFood('ארוחת ערב', '3 ביצים')
+  await planFood('נשנושים', 'תפוח')
+  await expect.poll(() => sb.rows('mz_meal_plan_items', u.id).length).toBe(3)
+  const rows = () => sb.rows('mz_meal_plan_items', u.id) as { id: string; title: string; meal: string; calories: number; eaten_at: string | null; deleted_at: string | null }[]
+  const byMeal = (m: string) => rows().find((r) => r.meal === m)!
+  // expected = the sum of the planned items; nothing is in the actual log yet
+  const sum = () => rows().filter((r) => !r.deleted_at).reduce((s, r) => s + Number(r.calories), 0)
+  await expect.poll(near(sum)).toBe(true)
+  expect(sb.rows('mz_food_entries', u.id)).toHaveLength(0)
+  await expect(page.getByTestId('plan-split')).toContainText('נאכל 0')
+  await expect(page.getByTestId('plan-burn')).toContainText(/\d/)
+  await expect(page.getByTestId('plan-balance')).toContainText(/גירעון|איזון|עודף/)
+
+  // edit a quantity: lunch doubled
+  const lunchKcal = Number(byMeal('lunch').calories)
+  await page.getByTestId('plan-meal-lunch').getByRole('button', { name: /עריכה/ }).click()
+  const g = page.getByRole('dialog').getByLabel(/גרמים של/).first()
+  const grams = Number(await g.inputValue())
+  await g.fill(String(grams * 2))
+  await g.press('Enter')
+  await page.getByRole('dialog').getByRole('button', { name: 'שמירה' }).click()
+  await expect.poll(() => Number(byMeal('lunch').calories)).toBeGreaterThan(lunchKcal * 1.8)
+  await expect.poll(near(sum)).toBe(true)
+
+  // "אכלתי" twice in a row → exactly one entry in the food log, with the plan item's id
+  const lunch = byMeal('lunch')
+  const eatLunch = page.getByTestId('plan-meal-lunch').getByRole('button', { name: /^אכלתי/ })
+  // two taps before the screen updates (one event-loop turn): the second must add nothing
+  await eatLunch.evaluate((b: HTMLElement) => {
+    b.click()
+    b.click()
+  })
+  await expect(page.getByTestId('plan-meal-lunch').getByTestId('plan-item')).toHaveAttribute('data-eaten', 'true')
+  await expect.poll(() => sb.rows('mz_food_entries', u.id).length).toBe(1)
+  expect(sb.rows('mz_food_entries', u.id)[0]).toMatchObject({ id: lunch.id, date: '2026-10-06', meal: 'lunch' })
+  expect(Number(sb.rows('mz_food_entries', u.id)[0].calories)).toBe(Number(lunch.calories))
+  await expect.poll(() => byMeal('lunch').eaten_at).not.toBeNull()
+  // the expected day is unchanged (moved from "planned" to "eaten"), nothing counted twice
+  await expect.poll(near(sum)).toBe(true)
+  await expect(page.getByTestId('plan-split')).not.toContainText('נאכל 0')
+
+  // it shows in the regular food log once, and the actual totals include it
+  await page.getByRole('button', { name: 'היום', exact: true }).click()
+  const log = page.getByRole('region', { name: 'מה אכלתי' })
+  await expect(log).toContainText('לחם')
+  await expect(log.getByRole('button', { name: /לחם/ })).toHaveCount(1)
+  // food eaten outside the plan: the regular flow, untouched
+  await logFood(page, '3 ביצים')
+  await expect(log).toContainText('ביצ')
+  await expect.poll(() => sb.rows('mz_food_entries', u.id).length).toBe(2)
+
+  // second item eaten; the snack stays planned and never reaches the log
+  await page.getByRole('button', { name: 'תכנון' }).click()
+  await page.getByTestId('plan-meal-dinner').getByRole('button', { name: /^אכלתי/ }).click()
+  await expect.poll(() => sb.rows('mz_food_entries', u.id).length).toBe(3)
+  const snack = byMeal('snack')
+  expect(sb.rows('mz_food_entries', u.id).some((r) => r.id === snack.id)).toBe(false)
+  // expected = everything in the log (incl. the unplanned eggs) + the uneaten snack
+  const logged = () => sb.rows('mz_food_entries', u.id).filter((r) => !r.deleted_at).reduce((s, r) => s + Number(r.calories), 0)
+  await expect.poll(near(() => logged() + Number(snack.calories))).toBe(true)
+
+  // undo "אכלתי" on dinner: the entry leaves the log, the item is planned again
+  const dinner = byMeal('dinner')
+  await page.getByRole('button', { name: /בטל אכלתי/ }).last().click()
+  await expect.poll(() => sb.rows('mz_food_entries', u.id).find((r) => r.id === dinner.id)?.deleted_at).toBeTruthy()
+  await expect.poll(() => byMeal('dinner').eaten_at).toBeNull()
+
+  // after a reload everything is still there, with its status
+  await page.reload()
+  await page.getByRole('button', { name: 'תכנון' }).click()
+  await expect(page.getByTestId('plan-item')).toHaveCount(3)
+  await expect(page.getByTestId('plan-meal-lunch').getByTestId('plan-item')).toHaveAttribute('data-eaten', 'true')
+  await expect(page.getByTestId('plan-meal-dinner').getByTestId('plan-item')).toHaveAttribute('data-eaten', 'false')
+  await page.screenshot({ path: 'docs/screenshots/accounts-meal-plan.png', fullPage: true })
+
+  // removing an uneaten item from the plan: it never reaches the log
+  await page.getByTestId('plan-meal-snack').getByRole('button', { name: /עריכה/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'הסר מהתכנון' }).click()
+  await expect.poll(() => byMeal('snack').deleted_at).toBeTruthy()
+  await expect(page.getByTestId('plan-meal-snack')).toContainText('עוד לא תוכנן')
+  expect(sb.rows('mz_food_entries', u.id).some((r) => r.id === snack.id)).toBe(false)
+
+  // a future day: plan it, but "אכלתי" waits for the day itself
+  await page.getByRole('button', { name: 'יום הבא' }).click()
+  await expect(page.getByRole('heading', { name: 'מחר' })).toBeVisible()
+  await planFood('ארוחת בוקר', '2 פרוסות לחם')
+  await expect.poll(() => rows().filter((r) => (r as unknown as { date: string }).date === '2026-10-07').length).toBe(1)
+  await expect(page.getByTestId('plan-meal-breakfast').getByRole('button', { name: /^אכלתי/ })).toBeDisabled()
+  await expect(page.getByTestId('plan-burn')).toContainText('הערכה')
+  // today's plan isn't shown on tomorrow
+  await expect(page.getByTestId('plan-item')).toHaveCount(1)
+  expect(sb.rejectedWrites).toBe(0)
 })

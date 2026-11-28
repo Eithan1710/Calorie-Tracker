@@ -4,9 +4,9 @@ import { useSyncExternalStore } from 'react'
 import { getSupabase } from './supabase'
 import { hasSupabase } from './config'
 import {
-  applyHealthRow, applyWeightRow, exercisesForDate, foodForDate, getState, markClean, markWeightsDirty, onLocalChange, updateSettings, upsertExercise, upsertFood,
+  applyHealthRow, applyWeightRow, exercisesForDate, foodForDate, getState, markClean, markWeightsDirty, onLocalChange, updateSettings, upsertExercise, upsertFood, upsertPlan,
 } from '../data/store'
-import type { Exercise, FoodEntry, HealthDay, WeightEntry } from '../data/types'
+import type { Exercise, FoodEntry, HealthDay, PlanItem, WeightEntry } from '../data/types'
 import { summarizeDay } from '../domain/day'
 import { isValidProfile } from '../domain/energy'
 import { dayTarget, isValidTarget, TARGET_PRESETS, type GoalPhase } from '../domain/goal'
@@ -98,6 +98,46 @@ const rowToFood = (r: FoodRow): FoodEntry => ({
   updated_at: r.updated_at,
   deleted: Boolean(r.deleted_at),
 })
+
+const planToRow = (p: PlanItem, uid: string) => ({
+  id: p.id,
+  user_id: uid,
+  date: p.date,
+  meal: p.meal,
+  title: p.title.slice(0, 200) || '—',
+  emoji: p.emoji || '🍽️',
+  items: p.items,
+  calories: Math.round(p.totals.calories * 10) / 10,
+  protein_g: Math.round(p.totals.protein_g * 10) / 10,
+  fat_g: Math.round(p.totals.fat_g * 10) / 10,
+  carbs_g: Math.round(p.totals.carbs_g * 10) / 10,
+  confidence: Number.isFinite(p.confidence) ? Math.round(Math.min(1, Math.max(0, p.confidence)) * 100) / 100 : null,
+  provider: p.provider ?? null,
+  raw_text: p.raw_text ? p.raw_text.slice(0, 2000) : null,
+  eaten_at: p.eaten_at ?? null,
+  created_at: p.created_at,
+  updated_at: p.updated_at,
+  deleted_at: p.deleted ? p.updated_at : null,
+})
+type PlanRow = ReturnType<typeof planToRow>
+const rowToPlan = (r: PlanRow): PlanItem => ({
+  id: r.id,
+  date: r.date,
+  meal: r.meal,
+  title: r.title,
+  emoji: r.emoji,
+  items: Array.isArray(r.items) ? r.items : [],
+  totals: { calories: Number(r.calories), protein_g: Number(r.protein_g), fat_g: Number(r.fat_g), carbs_g: Number(r.carbs_g) },
+  confidence: r.confidence != null ? Number(r.confidence) : 0.8,
+  provider: r.provider ?? 'plan',
+  raw_text: r.raw_text ?? undefined,
+  eaten_at: r.eaten_at ?? null,
+  created_at: r.created_at,
+  updated_at: r.updated_at,
+  deleted: Boolean(r.deleted_at),
+})
+/** the planner table before 20261128000000_meal_plan.sql: plans stay on the device until it exists */
+const tableMissing = (e: { code?: string; message?: string } | null) => Boolean(e && (e.code === 'PGRST205' || e.code === '42P01'))
 
 const exToRow = (e: Exercise, uid: string) => ({
   id: e.id,
@@ -253,6 +293,12 @@ async function push() {
     markClean('health', sentVersion(dirtyHealth, (h) => h.date))
   }
   await pushWeights(sb, userId)
+  const dirtyPlan = Object.values(getState().plan).filter((p) => p.dirty)
+  if (dirtyPlan.length) {
+    const { error } = await sb.from('mz_meal_plan_items').upsert(dirtyPlan.map((p) => planToRow(p, userId!)))
+    if (error && !tableMissing(error)) throw error
+    if (!error && getState().userId === userId) markClean('plan', sentVersion(dirtyPlan, (p) => p.id))
+  }
 
   // cached per-day numbers in mz_daily_summaries (a server-side copy of what the app shows).
   // Rewritten whenever a day's inputs change here — food, workouts, steps — and also when a
@@ -345,18 +391,20 @@ async function pull() {
   const sinceIso = since ? new Date(new Date(since).getTime() - 120_000).toISOString() : '1970-01-01T00:00:00Z'
   const startedAt = new Date().toISOString()
 
-  const [food, ex, health, weights] = await Promise.all([
+  const [food, ex, health, weights, plan] = await Promise.all([
     sb.from('mz_food_entries').select('*').eq('user_id', userId).gt('updated_at', sinceIso).limit(5000),
     sb.from('mz_exercises').select('*').eq('user_id', userId).gt('updated_at', sinceIso).limit(5000),
     sb.from('mz_health_data').select('*').eq('user_id', userId).gt('updated_at', sinceIso).limit(5000),
     // the weight log is small (one row a day): always read all of it, so an entry that reached the
     // server late (offline device, wrong clock) or never reached it is found either way
     sb.from('mz_weights').select('date, weight_kg, created_at, updated_at, deleted_at').eq('user_id', userId).limit(10000),
+    sb.from('mz_meal_plan_items').select('*').eq('user_id', userId).gt('updated_at', sinceIso).limit(5000),
   ])
   if (food.error) throw food.error
   if (ex.error) throw ex.error
   if (health.error) throw health.error
   if (weights.error && !weightsTableMissing(weights.error)) throw weights.error
+  if (plan.error && !tableMissing(plan.error)) throw plan.error
 
   const s = getState()
   if (s.userId !== userId) return // signed out / switched account meanwhile
@@ -388,6 +436,11 @@ async function pull() {
       resting_kcal: numOrNull(row.resting_kcal),
       health_as_of: row.health_as_of ?? null,
     })
+  }
+  for (const row of (plan.error ? [] : (plan.data ?? [])) as PlanRow[]) {
+    const local = getState().plan[row.id]
+    if (local?.dirty && local.updated_at > row.updated_at) continue
+    upsertPlan(rowToPlan(row), { fromServer: true })
   }
   if (!weights.error) reconcileWeights((weights.data ?? []) as WeightRow[])
   updateSettings({ lastPulledAt: startedAt })

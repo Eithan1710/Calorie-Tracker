@@ -10,7 +10,6 @@ import { dateLong, dayTitle, fmt, fmtBalance, KCAL } from '../format'
 import { usePhotoUrl } from '../../services/photos'
 import { InstallApp } from '../InstallApp'
 import { EnergyCard, StepsCard, WorkoutsCard } from './Energy'
-import { ActivityCheck } from './ActivityCheck'
 import { OfficeDay } from './OfficeDay'
 import { FavoritesBar } from '../Favorites'
 
@@ -87,7 +86,6 @@ export function Today({ date, actions, reminder }: { date: string; actions: Toda
           <OfficeDay date={date} isToday={date === today} />
           <StepsCard date={date} isToday={date === today} onOpen={actions.onSteps} />
           <WorkoutsCard s={summary} exercises={exercises} onOpen={actions.onExercise} />
-          {date <= today && <ActivityCheck date={date} exercises={exercises} isToday={date === today} />}
           <ProteinCard s={summary} />
           <div className="grid grid-cols-3 gap-3">
             <MacroTile label="שומן" value={summary.fat} color="var(--fat)" />

@@ -113,10 +113,27 @@ function AttachedPhoto({ src, onRemove, busy = false, compact = false }: { src: 
   )
 }
 
-export function AddFoodSheet({ open, onClose, date, initialPhoto }: { open: boolean; onClose: () => void; date: string; initialPhoto: File | null }) {
+/** What a food chosen in the planner becomes: a planned item (never the food log). */
+export interface PlannedFood {
+  title: string
+  emoji: string
+  items: Analysis['items']
+  totals: Analysis['totals']
+  confidence: number
+  provider: string
+  raw_text?: string
+}
+
+/**
+ * The add-food sheet. `onPlan` turns it into the meal planner's add sheet: the same text / photo /
+ * search / favourites / recent meals, but the result goes into the plan instead of the food log
+ * (no photo is stored and nothing is queued for later).
+ */
+export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, onPlan }: { open: boolean; onClose: () => void; date: string; initialPhoto: File | null; initialMeal?: Meal; onPlan?: (food: PlannedFood, meal: Meal) => void }) {
+  const planning = Boolean(onPlan)
   const [phase, setPhase] = useState<Phase>('input')
   const [text, setText] = useState('')
-  const [meal, setMeal] = useState<Meal>(mealForTime())
+  const [meal, setMeal] = useState<Meal>(initialMeal ?? mealForTime())
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   /** the photo attached to this meal (compressed, not saved yet) */
   const [photo, setPhoto] = useState<PreparedImage | null>(null)
@@ -134,14 +151,14 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto }: { open: bool
     if (!open) return
     setPhase('input')
     setText('')
-    setMeal(mealForTime())
+    setMeal(initialMeal ?? mealForTime())
     setAnalysis(null)
     setPhoto(null)
     setError(null)
     if (initialPhoto) void attachAndAnalyze(initialPhoto)
     else setTimeout(() => textRef.current?.focus(), 320)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialPhoto])
+  }, [open, initialPhoto, initialMeal])
 
   async function loadPhoto(file: File): Promise<PreparedImage | null> {
     setPhotoBusy(true)
@@ -246,6 +263,12 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto }: { open: bool
 
   async function confirm() {
     if (!analysis || !analysis.items.length) return
+    if (onPlan) {
+      onPlan({ title: analysis.title, emoji: analysis.emoji, items: analysis.items, totals: analysis.totals, confidence: analysis.overall_confidence, provider: analysis.provider, raw_text: text.trim() || undefined }, meal)
+      haptic(18)
+      onClose()
+      return
+    }
     const entry = entryFromAnalysis(analysis, date, meal, text.trim())
     entry.photo_path = await storePhoto(entry.id)
     upsertFood(entry)
@@ -283,6 +306,12 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto }: { open: bool
   }
 
   function quickAdd(src: FoodEntry) {
+    if (onPlan) {
+      onPlan({ title: src.title, emoji: src.emoji, items: src.items, totals: src.totals, confidence: src.confidence, provider: src.provider, raw_text: src.raw_text }, meal)
+      haptic(18)
+      onClose()
+      return
+    }
     const now = new Date().toISOString()
     const entry: FoodEntry = { ...src, id: newId(), date, meal, created_at: now, updated_at: now, items: src.items.map((i) => ({ ...i, id: newId() })), photo_path: undefined, dirty: true, deleted: false }
     upsertFood(entry)
@@ -297,7 +326,7 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto }: { open: bool
     phase === 'review' ? (
       <div className="flex gap-2">
         <PrimaryButton className="flex-1" onClick={() => void confirm()} disabled={!analysis?.items.length}>
-          אישור
+          {planning ? 'הוסף לתכנון' : 'אישור'}
         </PrimaryButton>
         <GhostButton
           onClick={() => {
@@ -321,7 +350,7 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto }: { open: bool
     ) : null
 
   return (
-    <Sheet open={open} onClose={onClose} title={phase === 'review' ? 'זה נראה נכון?' : phase === 'search' ? 'חיפוש במאגר' : 'מה אכלת?'} footer={footer}>
+    <Sheet open={open} onClose={onClose} title={phase === 'review' ? 'זה נראה נכון?' : phase === 'search' ? 'חיפוש במאגר' : planning ? 'מה מתכננים לאכול?' : 'מה אכלת?'} footer={footer}>
       <PhotoInput inputRef={fileRef} onFile={(f) => void onPickPhoto(f)} testId="food-photo-input" />
       <div className="flex flex-col gap-4 pt-1">
         <MealPicker value={meal} onChange={setMeal} />
@@ -388,7 +417,14 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto }: { open: bool
                 <span className="font-normal text-ink-3">· מוצר או מאכל מדויק</span>
               </button>
             )}
-            {!photo && <FavoritesBar date={date} meal={meal} onLogged={onClose} />}
+            {!photo && (
+              <FavoritesBar
+                date={date}
+                meal={meal}
+                onLogged={onClose}
+                onPick={onPlan ? (f) => onPlan({ title: f.title, emoji: f.emoji, items: f.items as Analysis['items'], totals: f.totals, confidence: f.confidence, provider: f.provider }, meal) : undefined}
+              />
+            )}
             {recents.length > 0 && !photo && (
               <div>
                 <p className="mb-2 text-sm font-medium text-ink-3">שוב אותו דבר? נגיעה אחת</p>
@@ -424,7 +460,7 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto }: { open: bool
           <>
             {photo ? (
               <AttachedPhoto src={photo.previewUrl} onRemove={() => setPhoto(null)} compact />
-            ) : (
+            ) : planning ? null : (
               <button type="button" onClick={() => fileRef.current?.click()} className="pressable flex min-h-11 items-center justify-center gap-2 self-start rounded-xl px-3 text-sm font-medium text-ink-2" disabled={photoBusy}>
                 <ImagePlus className="size-4" aria-hidden /> צרף תמונה לארוחה
               </button>
@@ -450,7 +486,7 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto }: { open: bool
                 לנסות שוב
               </GhostButton>
             </div>
-            {error.canQueue && text.trim() && <PrimaryButton onClick={() => void saveForLater()}>לשמור ולנתח אחר כך</PrimaryButton>}
+            {error.canQueue && text.trim() && !planning && <PrimaryButton onClick={() => void saveForLater()}>לשמור ולנתח אחר כך</PrimaryButton>}
           </div>
         )}
       </div>

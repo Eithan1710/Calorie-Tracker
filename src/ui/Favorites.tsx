@@ -39,7 +39,7 @@ export function useFavorites(): Favorite[] {
 }
 
 /** One-tap chips of the favourite meals. Nothing when there are none. */
-export function FavoritesBar({ date, meal, onLogged, className = '' }: { date: string; meal?: Meal; onLogged?: () => void; className?: string }) {
+export function FavoritesBar({ date, meal, onLogged, onPick, className = '' }: { date: string; meal?: Meal; onLogged?: () => void; onPick?: (f: Favorite) => void; className?: string }) {
   const favorites = useFavorites().filter((f) => favoriteOnDay(f, date))
   if (!favorites.length) return null
   return (
@@ -53,7 +53,9 @@ export function FavoritesBar({ date, meal, onLogged, className = '' }: { date: s
             key={f.id}
             type="button"
             onClick={() => {
-              logFavorite(f, date, meal)
+              // the planner takes the favourite into the plan instead of the food log
+              if (onPick) onPick(f)
+              else logFavorite(f, date, meal)
               onLogged?.()
             }}
             aria-label={`הוסף ${f.title}`}
