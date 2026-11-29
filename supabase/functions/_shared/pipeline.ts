@@ -134,6 +134,15 @@ export type PipelineResult = { ok: true; analysis: Analysis } | { ok: false; err
 /** oil / butter keys: an item of these with a stated amount means the cooking fat is logged separately */
 export const OIL_KEYS = new Set(['olive_oil', 'oil', 'butter'])
 
+/**
+ * An oil / butter item — by its catalog key, or by its name when the model left the key empty
+ * (29.11.2026: "שמן זית" came back without a db_key, so a salad record that already includes oil was
+ * kept and the oil was counted twice). Only names that ARE oil: "שמן זית", "שמן קנולה", "חמאה" —
+ * not "טונה בשמן".
+ */
+export const isOilItem = (i: { db_key?: string | null; name_he?: string; name_en?: string }) =>
+  Boolean((i.db_key && OIL_KEYS.has(i.db_key)) || /^\s*(שמן|חמאה)(?![\u05D0-\u05EA])/.test(i.name_he ?? '') || /^\s*((olive|canola|vegetable|sunflower)\s+)?oil\b|^\s*butter\b/i.test(i.name_en ?? ''))
+
 interface ResolveCtx {
   env: Env
   fetchFn: typeof fetch
@@ -298,7 +307,7 @@ function rawCookedQuestion(ai: AiItem, ref?: FoodRef): string | null {
 
 async function toAnalysis(parsed: AiParse, provider: string, model: string | undefined, deps: { env: Env; fetchFn: typeof fetch; searchFoods?: SearchFoods }): Promise<Analysis | null> {
   const aiItems = parsed.items.filter((i) => i.grams > 0)
-  const statedOil = aiItems.some((i) => i.db_key && OIL_KEYS.has(i.db_key) && i.quantity_basis === 'stated')
+  const statedOil = aiItems.some((i) => isOilItem(i) && i.quantity_basis === 'stated')
   const ctx: ResolveCtx = { ...deps, statedOil }
   const resolved = await Promise.all(aiItems.map((i) => resolveItem(i, ctx)))
 
@@ -309,7 +318,7 @@ async function toAnalysis(parsed: AiParse, provider: string, model: string | und
   resolved.forEach((r, i) => {
     if (!r) return
     const ai = aiItems[i]
-    if (fried.length && ai.db_key && OIL_KEYS.has(ai.db_key) && ai.quantity_basis !== 'stated') {
+    if (fried.length && isOilItem(ai) && ai.quantity_basis !== 'stated') {
       const host = fried[0].item
       host.assumptions = [...host.assumptions, 'השמן כבר כלול בערכים — לא נוסף בנפרד'].slice(0, 6)
       return

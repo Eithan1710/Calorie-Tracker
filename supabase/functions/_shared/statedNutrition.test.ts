@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { applyStatedNutrition, describesWholeMeal, parseStatedNutrition, statedFoodName } from './statedNutrition.ts'
-import { analyzeFood } from './pipeline.ts'
+import { analyzeFood, isOilItem } from './pipeline.ts'
 import { ProviderError, type NutritionAIProvider } from './providers.ts'
 
 const noEnv = (k: string) => ({ USDA_FDC_DISABLED: 'true' })[k as 'USDA_FDC_DISABLED']
@@ -105,5 +105,31 @@ describe('stated values without waiting for the AI (19.11)', () => {
     const r = await analyzeFood({ mode: 'analyze', text: 'תפוח' }, { env, providers: [hang, fake(reply)] })
     expect(r.ok && r.analysis.provider).toBe('a')
     expect(Date.now() - t).toBeLessThan(800)
+  })
+})
+
+describe('oil the user wrote, without a catalog key', () => {
+  it('29.11: "שמן זית" with no db_key still swaps the oily salad record for the plain one', async () => {
+    const reply = JSON.stringify({
+      status: 'ok', meal_title_he: 'סלט עם חזה עוף', emoji: '🥗', overall_confidence: 0.8, clarification_he: null,
+      items: [
+        { name_he: 'סלט ירקות', name_en: 'vegetable salad', db_key: 'salad_oil', grams: 250, state: 'as_sold', quantity_basis: 'estimated', confidence: 0.7, assumptions: [] },
+        { name_he: 'שמן זית', name_en: 'olive oil', db_key: null, grams: 10, state: 'as_sold', quantity_basis: 'stated', confidence: 0.9, assumptions: [], est_per100: { kcal: 884, protein_g: 0, fat_g: 100, carbs_g: 0 } },
+      ],
+    })
+    const r = await analyzeFood({ mode: 'analyze', text: 'סלט ירקות עם 10 גרם שמן זית' }, { env: noEnv, providers: [fake(reply)] })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.analysis.items[0].ref).toBe('cur:salad_veg')
+    expect(r.analysis.items).toHaveLength(2)
+  })
+
+  it('knows oil by name, but not food packed in oil', () => {
+    expect(isOilItem({ name_he: 'שמן זית' })).toBe(true)
+    expect(isOilItem({ name_he: 'חמאה' })).toBe(true)
+    expect(isOilItem({ name_he: 'x', name_en: 'olive oil' })).toBe(true)
+    expect(isOilItem({ name_he: 'טונה בשמן' })).toBe(false)
+    expect(isOilItem({ name_he: 'שמנת' })).toBe(false)
+    expect(isOilItem({ name_he: 'x', db_key: 'olive_oil' })).toBe(true)
   })
 })
