@@ -7,6 +7,16 @@ const noEnv = (k: string) => ({ USDA_FDC_DISABLED: 'true' })[k as 'USDA_FDC_DISA
 const fake = (reply: string): NutritionAIProvider => ({ id: 'a', supportsVision: true, complete: vi.fn(async () => ({ text: reply, model: 'm' })) })
 
 describe('values the user wrote', () => {
+  it('30.11: one nutrient per line, "כ-" after the name — the number above is never the next nutrient', () => {
+    const want = { kcal: 386, protein_g: 35, carbs_g: 49, fat_g: 7, per100: false }
+    expect(parseStatedNutrition('קלוריות כ-386\nחלבון כ-35 גרם\nפחמימות כ-49 גרם\nשומן כ-7 גרם\nעוגת שוקלד חלבון')).toEqual(want)
+    expect(parseStatedNutrition('עוגת שוקולד חלבון\nקלוריות 386\nחלבון 35 גרם\nפחמימות 49\nשומן 7')).toEqual(want)
+    expect(parseStatedNutrition('עוגת שוקלד חלבון קלוריות כ-386 חלבון כ-35 גרם פחמימות כ-49 גרם שומן כ-7 גרם')).toEqual(want)
+    expect(statedFoodName('קלוריות כ-386\nחלבון כ-35 גרם\nפחמימות כ-49 גרם\nשומן כ-7 גרם\nעוגת שוקלד חלבון')).toBe('עוגת שוקלד חלבון')
+    // the number-first layout on separate lines still works
+    expect(parseStatedNutrition('עוגה\n386 קלוריות\n35 גרם חלבון\n49 גרם פחמימות\n7 גרם שומן')).toEqual({ ...want })
+  })
+
   it('reads calories and macros in the ways people write them', () => {
     expect(parseStatedNutrition('טוקיו נודלס 750 קלוריות 45 חלבון 85 פחמימות 25 שומן')).toEqual({ kcal: 750, protein_g: 45, carbs_g: 85, fat_g: 25, per100: false })
     expect(parseStatedNutrition('טוקיו נודלס \n\t•\tקלוריות: 750\n\t•\tחלבון: 45 גרם\n\t•\tפחמימות: 85 גרם\n\t•\tשומן: 25 גרם')).toEqual({ kcal: 750, protein_g: 45, carbs_g: 85, fat_g: 25, per100: false })

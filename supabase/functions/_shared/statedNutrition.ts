@@ -31,15 +31,28 @@ type Key = keyof typeof KEYWORDS
 
 /** "כ-60", "~60", "בערך 60" */
 const APPROX = `(?:כ\\s*-?\\s*|~\\s*|≈\\s*|בערך\\s+|about\\s+)?`
+/** the same, required: "קלוריות כ-386" — a number after the keyword with no ":" */
+const APPROX_REQ = `(?:כ[ \\t]*-[ \\t]*|כ(?=\\d)|~[ \\t]*|≈[ \\t]*|בערך[ \\t]+|about[ \\t]+)`
 const ANY_KEYWORD = `(?:${Object.values(KEYWORDS).join('|')})`
+/** start of a line, past any bullet */
+const LINE_START = `^[ \\t•*·\\-–]*`
+const UNIT_AFTER = `(?:[ \\t]*(?:גרם|גר['׳]?|ג['׳]|g|gr|grams?|kcal)(?![${HE}a-z]))?`
 /**
  * "750 קלוריות", "45 גרם חלבון", "25g fat" — and "קלוריות: 750", "חלבון: כ-45 גרם" (separator required).
  * A number that belongs to "<nutrient>: N" is never read as the next nutrient's "N <nutrient>"
- * ("חלבון: 60 גרם פחמימות: 160" — the 60 is protein).
+ * ("חלבון: 60 גרם פחמימות: 160" — the 60 is protein), and "N <nutrient>" never spans a line break:
+ * in "קלוריות כ-386↵חלבון כ-35 גרם" the 386 is calories, not protein (30.11.2026).
  */
 const patterns = (k: Key) => [
-  new RegExp(`(?<!${ANY_KEYWORD}\\s*[:=\\-–]\\s*${APPROX})(?<![\\d.])${NUM}\\s*${UNIT}\\s*(?:של\\s+)?${KEYWORDS[k]}(?![${HE}a-z])`, 'gi'),
-  new RegExp(`(?<![${HE}a-z])${KEYWORDS[k]}\\s*[:=\\-–]\\s*${APPROX}${NUM}(?:\\s*(?:גרם|גר['׳]?|ג['׳]|g|gr|grams?|kcal)(?![${HE}a-z]))?`, 'gi'),
+  new RegExp(
+    `(?<!${ANY_KEYWORD}\\s*[:=\\-–]\\s*${APPROX})(?<!${ANY_KEYWORD}[ \\t]+${APPROX_REQ})(?<!${LINE_START}${ANY_KEYWORD}[ \\t]+)(?<![\\d.])${NUM}[ \\t]*${UNIT}[ \\t]*(?:של\\s+)?${KEYWORDS[k]}(?![${HE}a-z])`,
+    'gim',
+  ),
+  new RegExp(`(?<![${HE}a-z])${KEYWORDS[k]}\\s*[:=\\-–]\\s*${APPROX}${NUM}${UNIT_AFTER}`, 'gi'),
+  // "קלוריות כ-386", "חלבון ~35 גרם"
+  new RegExp(`(?<![${HE}a-z])${KEYWORDS[k]}[ \\t]+${APPROX_REQ}${NUM}${UNIT_AFTER}`, 'gi'),
+  // one nutrient per line: "חלבון 35 גרם"
+  new RegExp(`${LINE_START}${KEYWORDS[k]}[ \\t]+${NUM}${UNIT_AFTER}`, 'gim'),
 ]
 
 function normalize(text: string): string {
