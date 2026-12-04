@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useStore, foodForDate, exercisesForDate } from '../../data/store'
 import { summarizeDay, type DaySummary } from '../../domain/day'
-import { addDays, bandLabel, dayTarget, isDayFinal, toDateKey } from '../../domain/goal'
+import { addDays, bandLabel, isDayFinal, toDateKey, type DeficitTarget } from '../../domain/goal'
+import { periodSpans, periodsIn, PHASE_NAME, targetOn } from '../../domain/goalPeriods'
 import { routineContextOf } from '../../domain/routine'
+import type { WeightEntry } from '../../data/types'
 import { Segmented } from '../primitives'
 import { dateLong, dateShort, fmt, fmtBalance, KCAL, weekdayShort } from '../format'
 import { STATUS_STYLE } from './Today'
 
-type Range = 7 | 30
+type Range = '7' | '30' | 'phase'
+
+/** longest stretch the "שלב" view shows (a phase that started long ago) */
+const MAX_PHASE_DAYS = 120
 
 export function History({ onOpenDay, switcher }: { onOpenDay: (date: string) => void; switcher?: ReactNode }) {
-  const [range, setRange] = useState<Range>(7)
+  const [range, setRange] = useState<Range>('7')
   const food = useStore((s) => s.food)
   const exercise = useStore((s) => s.exercise)
   const health = useStore((s) => s.health)
@@ -18,12 +23,18 @@ export function History({ onOpenDay, switcher }: { onOpenDay: (date: string) => 
   const weights = useStore((s) => s.weights)
   const today = toDateKey(new Date())
 
-  const target = useMemo(() => dayTarget(settings), [settings])
+  const spans = useMemo(() => periodSpans(settings), [settings])
+  const current = spans[spans.length - 1]
+  // "שלב": the current phase from its first day (when there is an earlier phase to tell it from)
+  const phaseDays = spans.length > 1 ? Math.min(MAX_PHASE_DAYS, Math.max(1, daysBetween(current.start, today) + 1)) : null
+  const length = range === 'phase' ? (phaseDays ?? 30) : Number(range)
+  const first = addDays(today, -(length - 1))
+
   const routine = useMemo(() => routineContextOf(settings, Object.values(exercise)), [settings, exercise])
   const days: DaySummary[] = useMemo(() => {
     const st = { food, exercise }
-    return Array.from({ length: range }, (_, i) => {
-      const date = addDays(today, -(range - 1 - i))
+    return Array.from({ length }, (_, i) => {
+      const date = addDays(first, i)
       return summarizeDay({
         date,
         food: foodForDate(st, date),
@@ -32,61 +43,65 @@ export function History({ onOpenDay, switcher }: { onOpenDay: (date: string) => 
         health: health[date],
         profile: settings.profile,
         proteinTarget: settings.proteinTarget,
-        target,
+        // each day is judged by the target of its own phase (a cut day by the cut's deficit, …)
+        target: targetOn(settings, date),
         routine,
         weights,
       })
     })
-  }, [food, exercise, health, settings, range, today, target, routine, weights])
+  }, [food, exercise, health, settings, length, first, routine, weights])
 
-  const { min: TARGET_MIN, max: TARGET_MAX } = target
-  const targetHint = bandLabel(target)
+  // the phases in this range, newest first — each one's numbers apart from the others
+  const periods = periodsIn(settings, first, today)
+  const groups = periods.map((p) => ({ period: p, days: days.filter((d) => d.date >= p.from && d.date <= p.to) }))
+  const split = groups.length > 1
+  const targetHint = split ? 'הפס הירוק = היעד של כל שלב' : `הפס הירוק = היעד שלך (${bandLabel(current.band)})`
   const logged = days.filter((d) => d.hasFood)
-  const finished = logged.filter((d) => isDayFinal(d.date))
-  const inTarget = finished.filter((d) => d.goal?.status === 'success').length
-  const avg = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null)
-  const avgBalance = avg(finished.map((d) => d.eaten - d.burned))
-  // a day still being logged (today before the evening) would pull the averages down
-  const proteinBase = finished.length ? finished : logged
-  const avgProtein = avg(proteinBase.map((d) => d.protein))
-  const proteinDays = proteinBase.filter((d) => d.proteinMet).length
-  const stepDays = days.filter((d) => d.steps > 0)
-  const avgSteps = avg(stepDays.map((d) => d.steps))
+  const boundaries = periods.slice(0, -1).map((p) => p.from)
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-36 lg:px-8">
       {switcher && <div className="safe-top mx-auto max-w-xl pb-3">{switcher}</div>}
       <header className={`${switcher ? '' : 'safe-top '}flex items-center justify-between gap-3 pb-4`}>
         <h1 className="text-[28px] leading-tight font-bold tracking-tight">היסטוריה</h1>
-        <div className="w-44">
-          <Segmented<'7' | '30'>
+        <div className={phaseDays ? 'w-60' : 'w-44'}>
+          <Segmented<Range>
             label="טווח"
             size="sm"
-            value={String(range) as '7' | '30'}
-            onChange={(v) => setRange(Number(v) as Range)}
+            value={range === 'phase' && !phaseDays ? '30' : range}
+            onChange={setRange}
             options={[
               { value: '7', label: 'שבוע' },
               { value: '30', label: 'חודש' },
+              ...(phaseDays ? [{ value: 'phase' as const, label: 'השלב' }] : []),
             ]}
           />
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="ימים ביעד" value={finished.length ? `${inTarget}/${finished.length}` : '—'} hint={targetHint} />
-        {/* only finished days count (today is still going on) — say how many, so it can be compared */}
-        <Stat label="מאזן ממוצע" value={avgBalance === null ? '—' : fmtBalance(-avgBalance)} hint={finished.length ? `${KCAL} · ${finished.length} ימים מלאים` : KCAL} ltr />
-        <Stat label="חלבון ממוצע" value={avgProtein === null ? '—' : `${fmt(avgProtein)} ג׳`} hint={proteinBase.length ? `ביעד ${proteinDays}/${proteinBase.length} ימים` : ''} />
-        <Stat label="צעדים ממוצע" value={avgSteps === null ? '—' : fmt(avgSteps)} hint="ליום" />
+      <div className="flex flex-col gap-4">
+        {groups.map(({ period, days: ds }) => (
+          <section key={period.start} aria-label={split || phaseDays ? `${PHASE_NAME[period.phase]} — סטטיסטיקה` : 'סטטיסטיקה'} data-testid="phase-stats" data-phase={period.phase}>
+            {(split || phaseDays) && (
+              <h2 className="mb-2 flex flex-wrap items-baseline gap-x-2 text-base font-semibold">
+                {PHASE_NAME[period.phase]}
+                <span className="text-sm font-normal text-ink-3">
+                  {phaseRange(period, today)} · {bandLabel(period.band)} {KCAL}
+                </span>
+              </h2>
+            )}
+            <StatGrid days={ds} band={period.band} weights={weights} from={period.from} to={period.to} />
+          </section>
+        ))}
       </div>
-
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <ChartCard title="מאזן יומי" subtitle={`נכנסו פחות נשרפו · הפס הירוק = היעד שלך (${targetHint})`}>
+        <ChartCard title="מאזן יומי" subtitle={`נכנסו פחות נשרפו · ${targetHint}`}>
           <BarChart
             days={days}
             value={(d) => (d.hasFood && d.burn ? d.eaten - d.burned : null)}
             color={(d) => (d.goal ? STATUS_STYLE[d.goal.status].color : 'var(--ink-3)')}
-            band={[-TARGET_MAX, -TARGET_MIN]}
+            band={(d) => [-d.target.max, -d.target.min]}
+            boundaries={boundaries}
             minDomain={[-500, 200]}
             format={(v) => fmtBalance(-v)}
             tooltip={(d) => (
@@ -103,6 +118,7 @@ export function History({ onOpenDay, switcher }: { onOpenDay: (date: string) => 
         <ChartCard title="חלבון" subtitle={`גרם ליום · קו = יעד ${settings.proteinTarget} ג׳`}>
           <BarChart
             days={days}
+            boundaries={boundaries}
             value={(d) => (d.hasFood ? d.protein : null)}
             color={() => 'var(--protein)'}
             refLine={{ value: settings.proteinTarget, label: String(settings.proteinTarget) }}
@@ -121,6 +137,7 @@ export function History({ onOpenDay, switcher }: { onOpenDay: (date: string) => 
         <ChartCard title="צעדים" subtitle="ליום">
           <BarChart
             days={days}
+            boundaries={boundaries}
             value={(d) => (d.steps > 0 ? d.steps : null)}
             color={() => 'var(--ink-2)'}
             minDomain={[0, 8000]}
@@ -139,8 +156,12 @@ export function History({ onOpenDay, switcher }: { onOpenDay: (date: string) => 
               {[...logged].reverse().map((d) => {
                 const st = STATUS_STYLE[d.goal?.status ?? 'empty']
                 const Icon = st.icon
+                // newest first: the first day listed of each phase gets the phase's name above it
+                const phase = split ? groups.find((g) => d.date >= g.period.from && d.date <= g.period.to) : undefined
+                const firstOfPhase = phase && phase.days.filter((x) => x.hasFood).at(-1)?.date === d.date
                 return (
                   <li key={d.date}>
+                    {firstOfPhase && <p className="px-3 pt-3 pb-1 text-sm font-semibold text-ink-3" data-testid="phase-divider">{PHASE_NAME[phase.period.phase]} · {bandLabel(phase.period.band)}</p>}
                     <button type="button" onClick={() => onOpenDay(d.date)} className="pressable flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-start hover:bg-surface-2">
                       <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background: st.soft, color: st.color }}>
                         <Icon className="size-4" strokeWidth={2.6} aria-hidden />
@@ -162,6 +183,61 @@ export function History({ onOpenDay, switcher }: { onOpenDay: (date: string) => 
       </div>
     </div>
   )
+}
+
+/** The numbers of one phase (or of the whole range when there is one phase). */
+function StatGrid({ days, band, weights, from, to }: { days: DaySummary[]; band: DeficitTarget; weights: Record<string, WeightEntry>; from: string; to: string }) {
+  const logged = days.filter((d) => d.hasFood)
+  const finished = logged.filter((d) => isDayFinal(d.date))
+  const inTarget = finished.filter((d) => d.goal?.status === 'success').length
+  const avg = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null)
+  const avgBalance = avg(finished.map((d) => d.eaten - d.burned))
+  // a day still being logged (today before the evening) would pull the averages down
+  const proteinBase = finished.length ? finished : logged
+  const avgProtein = avg(proteinBase.map((d) => d.protein))
+  const proteinDays = proteinBase.filter((d) => d.proteinMet).length
+  const stepDays = days.filter((d) => d.steps > 0)
+  const avgSteps = avg(stepDays.map((d) => d.steps))
+  const w = weightChange(weights, from, to)
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <Stat label="ימים ביעד" value={finished.length ? `${inTarget}/${finished.length}` : '—'} hint={bandLabel(band)} />
+      {/* only finished days count (today is still going on) — say how many, so it can be compared */}
+      <Stat label="מאזן ממוצע" value={avgBalance === null ? '—' : fmtBalance(-avgBalance)} hint={finished.length ? `${KCAL} · ${finished.length} ימים מלאים` : KCAL} ltr />
+      <Stat label="חלבון ממוצע" value={avgProtein === null ? '—' : `${fmt(avgProtein)} ג׳`} hint={proteinBase.length ? `ביעד ${proteinDays}/${proteinBase.length} ימים` : ''} />
+      <Stat label="צעדים ממוצע" value={avgSteps === null ? '—' : fmt(avgSteps)} hint="ליום" />
+      <Stat
+        label="שינוי במשקל"
+        value={w ? `${w.kg > 0 ? '+' : w.kg < 0 ? '−' : ''}${Math.abs(w.kg).toFixed(1)} ק״ג` : '—'}
+        hint={w ? `${w.count} שקילות · ${dateShort(w.first)}–${dateShort(w.last)}` : 'צריך שתי שקילות בשלב'}
+        ltr={!!w}
+      />
+    </div>
+  )
+}
+
+/** First to last weigh-in within the days (null with fewer than two). */
+function weightChange(weights: Record<string, WeightEntry>, from: string, to: string): { kg: number; count: number; first: string; last: string } | null {
+  const inside = Object.values(weights)
+    .filter((w) => !w.deleted && w.date >= from && w.date <= to)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+  if (inside.length < 2) return null
+  const a = inside[0]
+  const b = inside[inside.length - 1]
+  if (a.date === b.date) return null
+  return { kg: Math.round((b.weight_kg - a.weight_kg) * 10) / 10, count: inside.length, first: a.date, last: b.date }
+}
+
+/** "2.12–היום", "עד 1.12", "5.11–1.12" */
+function phaseRange(p: { start: string; end: string | null; from: string; to: string }, today: string): string {
+  const end = p.end === null || p.to === today ? 'היום' : dateShort(p.to)
+  if (p.start.startsWith('0000')) return p.end === null ? '' : `עד ${dateShort(p.end)}`
+  return `\u2066${dateShort(p.start)}–${end}\u2069`
+}
+
+function daysBetween(a: string, b: string): number {
+  const t = (k: string) => Date.UTC(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, Number(k.slice(8, 10)))
+  return Math.round((t(b) - t(a)) / 86_400_000)
 }
 
 function Stat({ label, value, hint, ltr }: { label: string; value: string; hint?: string; ltr?: boolean }) {
@@ -194,6 +270,7 @@ function BarChart({
   value,
   color,
   band,
+  boundaries,
   refLine,
   minDomain,
   format,
@@ -203,7 +280,10 @@ function BarChart({
   days: DaySummary[]
   value: (d: DaySummary) => number | null
   color: (d: DaySummary) => string
-  band?: [number, number]
+  /** the target band of each day (it changes where a phase changes) */
+  band?: (d: DaySummary) => [number, number]
+  /** first days of a new phase: a dashed line before them */
+  boundaries?: string[]
   refLine?: { value: number; label: string }
   minDomain: [number, number]
   format: (v: number) => string
@@ -226,8 +306,9 @@ function BarChart({
   const padBottom = 22
   const vals = days.map(value)
   const nums = vals.filter((v): v is number => v !== null)
-  let lo = Math.min(minDomain[0], ...nums, band?.[0] ?? Infinity, refLine?.value ?? Infinity)
-  let hi = Math.max(minDomain[1], ...nums, band?.[1] ?? -Infinity, refLine?.value ?? -Infinity)
+  const bands = band ? days.map(band) : []
+  let lo = Math.min(minDomain[0], ...nums, ...bands.map((b) => b[0]), refLine?.value ?? Infinity)
+  let hi = Math.max(minDomain[1], ...nums, ...bands.map((b) => b[1]), refLine?.value ?? -Infinity)
   lo = Math.min(lo, 0)
   hi = Math.max(hi, 0)
   const span = hi - lo || 1
@@ -243,7 +324,16 @@ function BarChart({
   return (
     <div ref={ref} className="relative w-full select-none">
       <svg width={w} height={H} role="img" aria-label="תרשים עמודות לפי יום" className="block overflow-visible" direction="ltr">
-        {band && <rect x={0} width={w} y={y(band[1])} height={Math.max(1, y(band[0]) - y(band[1]))} fill="var(--good)" opacity={0.12} rx={4} />}
+        {bands.map((b, i) => (
+          // one slot per day, so the band steps where the phase changes
+          <rect key={`band-${i}`} x={cx(i) - slot / 2} width={slot} y={y(b[1])} height={Math.max(1, y(b[0]) - y(b[1]))} fill="var(--good)" opacity={0.12} />
+        ))}
+        {boundaries?.map((date) => {
+          const i = days.findIndex((d) => d.date === date)
+          if (i <= 0) return null
+          const x = cx(i) + slot / 2
+          return <line key={`b-${date}`} x1={x} x2={x} y1={padTop - 8} y2={H - padBottom} stroke="var(--ink-3)" strokeWidth={1} strokeDasharray="3 3" data-testid="phase-boundary" />
+        })}
         <line x1={0} x2={w} y1={y(0)} y2={y(0)} stroke="var(--line)" strokeWidth={1} />
         {refLine && (
           <>

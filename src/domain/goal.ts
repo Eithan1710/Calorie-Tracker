@@ -30,7 +30,7 @@ export type GoalPhase = 'recomp' | 'cut' | 'maintain' | 'gain'
 /** The few targets offered in settings — none of them aggressive. */
 export const TARGET_PRESETS: { id: GoalPhase; label: string; hint: string; target: DeficitTarget }[] = [
   { id: 'recomp', label: 'ריקומפ', hint: 'גירעון מתון 100–300', target: { min: 100, max: 300 } },
-  { id: 'cut', label: 'ירידה במשקל', hint: 'גירעון 300–500', target: { min: 300, max: 500 } },
+  { id: 'cut', label: 'חיטוב', hint: 'ירידה במשקל · גירעון 300–500', target: { min: 300, max: 500 } },
   { id: 'maintain', label: 'שמירה', hint: 'מאזן אפס, ±100', target: { min: -100, max: 100 } },
   { id: 'gain', label: 'עלייה נקייה', hint: 'עודף 200–400', target: { min: -400, max: -200 } },
 ]

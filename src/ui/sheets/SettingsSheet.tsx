@@ -14,7 +14,8 @@ import { disableReminders, enableReminders, notificationSupport } from '../../se
 import { HealthConnect, StepGoalField } from './StepsSheet'
 import { fmtHM, healthDeviceOf, isValidOfficeSchedule, noPhoneWindows, officeScheduleError, type HealthDevice, type OfficeSchedule } from '../../domain/routine'
 import { useDaySummary } from '../screens/Today'
-import { toDateKey } from '../../domain/goal'
+import { addDays, toDateKey } from '../../domain/goal'
+import { periodSpans, PHASE_NAME, recordPhaseChange, withCurrentStart } from '../../domain/goalPeriods'
 import { fmt, KCAL } from '../format'
 import { getPerf, median } from '../../services/perf'
 
@@ -503,6 +504,46 @@ function SpeedInfo() {
 }
 
 /**
+ * When the current phase began (it may have started before it was chosen here), and what came
+ * before it. Shown once there is an earlier phase.
+ */
+function PhaseStart() {
+  const settings = useStore((s) => s.settings)
+  const spans = periodSpans(settings)
+  if (spans.length < 2) return null
+  const cur = spans[spans.length - 1]
+  const prev = spans[spans.length - 2]
+  const today = toDateKey(new Date())
+  return (
+    <div className="flex flex-col gap-1.5 rounded-2xl bg-surface-2 p-3 text-sm" data-testid="phase-start">
+      <label className="flex items-center justify-between gap-3">
+        <span>
+          <span className="font-semibold">{PHASE_NAME[cur.phase]}</span> החל מ-
+        </span>
+        <input
+          type="date"
+          aria-label="תחילת השלב הנוכחי"
+          value={cur.start}
+          min={addDays(prev.start, 1)}
+          max={today}
+          onChange={(e) => {
+            const periods = withCurrentStart(settings, e.target.value, today)
+            if (periods) {
+              updateSettings({ goalPeriods: periods })
+              void pushProfile()
+            }
+          }}
+          className="min-h-11 rounded-xl bg-surface px-3"
+        />
+      </label>
+      <p className="text-ink-3">
+        לפני כן: {PHASE_NAME[prev.phase]} · {bandLabel(prev.band)} {KCAL}. כל יום נבדק מול היעד שהיה בו, וההיסטוריה מציגה כל שלב בנפרד.
+      </p>
+    </div>
+  )
+}
+
+/**
  * Daily target: the fitness phase (as before) + how the band is set.
  *  - אוטומטי: the phase's deficit band (the original behaviour);
  *  - מותאם אישית: the user's own band of deficit or surplus, e.g. a deficit of 200–300 kcal.
@@ -560,7 +601,11 @@ function CalorieTargetSection() {
             role="radio"
             aria-checked={phase === t.id}
             // the phase sets the automatic band; a custom band stays exactly as it is
-            onClick={() => save({ goalPhase: t.id, deficitTarget: t.target })}
+            // …and a new phase starts a new period from today: the days before it keep their own target
+            onClick={() => {
+              const periods = recordPhaseChange(settings, { ...settings, goalPhase: t.id, deficitTarget: t.target }, toDateKey(new Date()))
+              save({ goalPhase: t.id, deficitTarget: t.target, goalPeriods: periods.length ? periods : undefined })
+            }}
             className={`pressable flex min-h-16 flex-col items-start justify-center rounded-2xl px-4 py-2 text-start transition-colors ${phase === t.id ? 'bg-ink text-inverse' : 'bg-surface-2 text-ink'}`}
           >
             <span className="font-semibold">{t.label}</span>
@@ -568,6 +613,8 @@ function CalorieTargetSection() {
           </button>
         ))}
       </div>
+
+      <PhaseStart />
 
       <div className="flex flex-col gap-2 rounded-2xl bg-surface-2 p-3">
         <Segmented<CalorieMode>
