@@ -4,7 +4,8 @@ import { deleteWeight, exercisesForDate, foodForDate, restoreWeight, saveWeight,
 import { creatineFullBy, creatineFullKg, creatineProgress, creatineWaterKg, isValidCreatine, resumeCreatine, type Creatine, type CreatineBreak } from '../../domain/creatine'
 import { measuredExpenditure, trendWeights, weeklyRate, type TrendPoint } from '../../domain/trend'
 import type { WeightEntry } from '../../data/types'
-import { addDays, dayTarget, toDateKey } from '../../domain/goal'
+import { addDays, toDateKey } from '../../domain/goal'
+import { targetOn } from '../../domain/goalPeriods'
 import { summarizeDay } from '../../domain/day'
 import { routineContextOf } from '../../domain/routine'
 import { balanceBetweenWeighins, balanceVerdict, KCAL_PER_KG_FAT, SCALE_NOISE_KG } from '../../domain/weighinBalance'
@@ -298,7 +299,6 @@ function BalanceResult({ previous, latest, points }: { previous: WeightPoint; la
   const n = dayNum(latest.date) - dayNum(previous.date)
   const r = useMemo(() => {
     if (n < 1 || n > MAX_COMPARE_DAYS) return null
-    const target = dayTarget(settings)
     const routine = routineContextOf(settings, Object.values(exercise))
     const days = Array.from({ length: n }, (_, i) => {
       const date = addDays(previous.date, i)
@@ -310,7 +310,7 @@ function BalanceResult({ previous, latest, points }: { previous: WeightPoint; la
         health: health[date],
         profile: settings.profile,
         proteinTarget: settings.proteinTarget,
-        target,
+        target: targetOn(settings, date),
         routine,
         weights,
       })
@@ -422,7 +422,6 @@ function MeasuredExpenditureCard({ trend }: { trend: TrendPoint[] }) {
   const weights = useStore((st) => st.weights)
   const last = trend.at(-1)!
   const m = useMemo(() => {
-    const target = dayTarget(settings)
     const routine = routineContextOf(settings, Object.values(exercise))
     const days = Array.from({ length: 28 }, (_, i) => {
       const date = addDays(last.date, -(28 - i))
@@ -434,7 +433,7 @@ function MeasuredExpenditureCard({ trend }: { trend: TrendPoint[] }) {
         health: health[date],
         profile: settings.profile,
         proteinTarget: settings.proteinTarget,
-        target,
+        target: targetOn(settings, date),
         routine,
         weights,
       })

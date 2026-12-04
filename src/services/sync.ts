@@ -9,7 +9,8 @@ import {
 import type { Exercise, FoodEntry, HealthDay, PlanItem, PlanWorkout, WeightEntry } from '../data/types'
 import { summarizeDay } from '../domain/day'
 import { isValidProfile } from '../domain/energy'
-import { dayTarget, isValidTarget, TARGET_PRESETS, type GoalPhase } from '../domain/goal'
+import { isValidTarget, TARGET_PRESETS, type GoalPhase } from '../domain/goal'
+import { targetOn, validPeriods } from '../domain/goalPeriods'
 import { uploadPendingPhotos } from './photos'
 import { isValidStepGoal } from '../domain/steps'
 import { isValidOfficeSchedule, routineContextOf } from '../domain/routine'
@@ -354,7 +355,7 @@ async function push() {
         health: st.health[date],
         profile: st.settings.profile,
         proteinTarget: st.settings.proteinTarget,
-        target: dayTarget(st.settings),
+        target: targetOn(st.settings, date),
         routine: routineContextOf(st.settings, Object.values(st.exercise)),
         weights: st.weights,
       })
@@ -525,7 +526,7 @@ function reconcileWeights(rows: WeightRow[]) {
  * Profile & targets live in mz_profiles (one row per account) so every device
  * of the same user computes with the same body data. Newest change wins.
  */
-const TARGET_COLUMNS = ['goal_phase', 'calorie_mode', 'custom_deficit_min', 'custom_deficit_max', 'step_goal', 'health_device', 'routine_schedule', 'creatine', 'favorites', 'routine_off'] as const
+const TARGET_COLUMNS = ['goal_phase', 'calorie_mode', 'custom_deficit_min', 'custom_deficit_max', 'step_goal', 'health_device', 'routine_schedule', 'creatine', 'favorites', 'routine_off', 'goal_periods'] as const
 
 /** JSON with sorted keys (and undefined = null), so the same value always compares equal */
 function stableJson(v: unknown): string {
@@ -580,6 +581,8 @@ async function syncProfile() {
       creatine: data.creatine === undefined ? st.creatine : isValidCreatine(data.creatine) ? data.creatine : null,
       // favorites: null = none; column absent before 20261110000000 → keep this device's
       favorites: data.favorites === undefined ? st.favorites : favoritesOf(data.favorites),
+      // goal_periods: null = no earlier phases; column absent before 20261204000000 → keep this device's
+      goalPeriods: data.goal_periods === undefined ? st.goalPeriods : validPeriods(data.goal_periods).length ? validPeriods(data.goal_periods) : undefined,
       profileUpdatedAt: new Date(serverAt).toISOString(),
     }
     const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => k !== 'profileUpdatedAt' && stableJson(next[k]) !== stableJson(st[k]))
@@ -619,6 +622,7 @@ async function syncProfile() {
       routine_off: st.routineOff === true,
       creatine: isValidCreatine(st.creatine) ? st.creatine : null,
       favorites: st.favorites?.length ? favoritesOf(st.favorites) : null,
+      goal_periods: validPeriods(st.goalPeriods).length ? validPeriods(st.goalPeriods) : null,
     }
     let { error: upErr } = await sb.from('mz_profiles').upsert(row)
     if (upErr && TARGET_COLUMNS.some((c) => upErr!.message?.includes(c))) {

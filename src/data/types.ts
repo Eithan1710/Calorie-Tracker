@@ -3,6 +3,7 @@ import type { Favorite } from '../domain/favorites'
 import type { Analysis, FoodItem, Totals } from '../../supabase/functions/_shared/schema.ts'
 import type { ExerciseType, Intensity, Lift, MuscleGroup, Profile, RestStyle } from '../domain/energy'
 import type { CalorieMode, DeficitTarget, GoalPhase } from '../domain/goal'
+import type { GoalPeriod } from '../domain/goalPeriods'
 import type { HealthDevice, OfficeSchedule } from '../domain/routine'
 
 export type { Analysis, FoodItem, Totals, Lift, MuscleGroup }
@@ -146,6 +147,8 @@ export interface Settings {
   calorieMode?: CalorieMode
   /** the user's own band of deficit (positive) or surplus (negative), kcal; kept when switching phase or mode */
   customDeficit?: DeficitTarget
+  /** earlier phases (cut until 1.12, bulk from 2.12 …) — each day is judged by its own; see domain/goalPeriods.ts */
+  goalPeriods?: GoalPeriod[]
   /** what measures Active Energy: iPhone alone / Apple Watch (absent = inferred, see domain/routine.ts) */
   healthDevice?: HealthDevice
   /** weekly work hours with the phone left aside (null/absent = none) — see domain/routine.ts */

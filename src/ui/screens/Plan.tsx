@@ -6,7 +6,8 @@ import { isValidProfile, workoutDisplay } from '../../domain/energy'
 import { toExerciseInput } from '../../domain/day'
 import { EXERCISE_META } from '../exerciseMeta'
 import { summarizeDay } from '../../domain/day'
-import { addDays, dayTarget, toDateKey } from '../../domain/goal'
+import { addDays, toDateKey } from '../../domain/goal'
+import { targetOn } from '../../domain/goalPeriods'
 import { entryFromPlan, exerciseFromPlan, expectedBalance, expectedWorkouts, isEaten, isWorkoutDone, PLAN_MEALS, planDayTotals, planForDate, planGrams, planWorkoutsForDate, type BalanceKind } from '../../domain/plan'
 import { routineContextOf } from '../../domain/routine'
 import { GhostButton, PrimaryButton, Sheet } from '../primitives'
@@ -60,7 +61,7 @@ export function Plan({ date, onDate, onAdd, onAddWorkout }: { date: string; onDa
       health: health[date],
       profile: settings.profile,
       proteinTarget: settings.proteinTarget,
-      target: dayTarget(settings),
+      target: targetOn(settings, date),
       routine: routineContextOf(settings, Object.values(exercise)),
       weights,
     })
