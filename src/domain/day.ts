@@ -2,6 +2,7 @@ import { isValidProfile, type DailyBurnBreakdown, type ExerciseInput, type Profi
 import { dayEnergy, type DayEnergy, type DayWorkout, type HealthEnergyDay } from './expenditure'
 import { DEFAULT_TARGET, evaluateGoal, evaluateIntake, intakeRangeFor, isDayFinal, type DayTarget, type DeficitTarget, type GoalResult, type KcalRange } from './goal'
 import type { Exercise, FoodEntry } from '../data/types'
+import { fiberOf } from './fiber'
 
 export interface DaySummary {
   date: string
@@ -9,6 +10,10 @@ export interface DaySummary {
   protein: number
   fat: number
   carbs: number
+  /** grams of fibre from the items whose fibre is known */
+  fiber: number
+  /** false when some eaten items have no fibre data (then `fiber` is a lower bound) */
+  fiberComplete: boolean
   /** the estimate model's breakdown (BMR, steps, workouts, TEF) */
   burn: DailyBurnBreakdown | null
   /** resting / active / workouts / total — Apple Health when available, otherwise the estimate */
@@ -69,12 +74,15 @@ export function summarizeDay(opts: {
   const burn = energy?.estimate ?? null
   const burned = energy?.total ?? 0
   const hasFood = ok.length > 0
+  const fiber = fiberOf(ok)
   return {
     date: opts.date,
     eaten,
     protein,
     fat: Math.round(sum('fat_g')),
     carbs: Math.round(sum('carbs_g')),
+    fiber: Math.round(fiber.grams),
+    fiberComplete: fiber.complete,
     burn,
     energy,
     burned,

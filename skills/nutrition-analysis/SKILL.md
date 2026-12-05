@@ -105,9 +105,10 @@ the grams you report.
   close equivalent (e.g., "דניס" → `white_fish_cooked`, "קולה זירו" → no key, est ~0).
 - If no key fits, set `db_key: null`, provide `name_en` as a precise USDA-style search
   phrase ("chicken liver, cooked, pan-fried"), and **must** provide `est_per100`
-  (kcal, protein_g, fat_g, carbs_g per 100 g of the food in that state). These numbers
-  must be physically consistent: protein·4 + fat·9 + carbs·4 ≈ kcal (±15%), and
-  protein + fat + carbs ≤ 100.
+  (kcal, protein_g, fat_g, carbs_g per 100 g of the food in that state, plus
+  `fiber_g` — dietary fibre, from the typical label or composition; use `null` only if
+  you have no reasonable idea). These numbers must be physically consistent:
+  protein·4 + fat·9 + carbs·4 ≈ kcal (±15%), and protein + fat + carbs + fiber ≤ 100.
 - Packaged / branded foods: put the brand in `brand` ("דנונה", "יופלה", "תנובה", "אסם")
   and the exact product with its variant in `name_he` ("יוגורט דנונה PRO בטעם תות",
   "קוטג' 3% טרה", "גבינה לבנה 9%"). Never assume two variants are identical: fat %,
@@ -175,7 +176,7 @@ When given the previous items and a correction ("זה היה 250 גרם אורז
       "state": "raw | cooked | as_sold | unknown",
       "brand": "string | null",
       "quantity_basis": "stated | counted | estimated",
-      "est_per100": { "kcal": 0, "protein_g": 0, "fat_g": 0, "carbs_g": 0 },
+      "est_per100": { "kcal": 0, "protein_g": 0, "fat_g": 0, "carbs_g": 0, "fiber_g": "number | null" },
       "confidence": 0.0,
       "assumptions": ["string"]
     }

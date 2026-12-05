@@ -153,6 +153,30 @@ describe('analyzeFood pipeline', () => {
     expect(r.ok && r.analysis.items[0].calories).toBe(258)
   })
 
+  it('keeps total dietary fibre from a USDA hit', async () => {
+    const json = JSON.stringify({
+      status: 'ok', meal_title_he: 'עדשים', emoji: '🥣', overall_confidence: 0.7,
+      items: [{ name_he: 'עדשים כתומות', name_en: 'lentils red cooked', db_key: null, grams: 200, state: 'cooked', confidence: 0.7, assumptions: [], est_per100: { kcal: 115, protein_g: 9, fat_g: 0.4, carbs_g: 20 } }],
+    })
+    const fetchFn = vi.fn(async () =>
+      new Response(JSON.stringify({ foods: [{ description: 'Lentils, mature seeds, cooked, boiled', foodNutrients: [
+        { nutrientId: 1008, unitName: 'KCAL', value: 116 }, { nutrientId: 1003, value: 9 }, { nutrientId: 1004, value: 0.4 }, { nutrientId: 1005, value: 20.1 }, { nutrientId: 1079, value: 7.9 },
+      ] }] })),
+    ) as unknown as typeof fetch
+    const r = await analyzeFood({ mode: 'analyze', text: 'עדשים' }, { env: (k) => (k === 'USDA_FDC_API_KEY' ? 'k' : undefined), providers: [fake('a', json)], fetchFn })
+    expect(r.ok && r.analysis.items[0].per100.fiber_g).toBe(7.9)
+  })
+
+  it("keeps the model's fibre estimate for foods it had to estimate itself", async () => {
+    const json = JSON.stringify({
+      status: 'ok', meal_title_he: 'מאפה', emoji: '🥐', overall_confidence: 0.6,
+      items: [{ name_he: 'מאפה הבית', name_en: 'house pastry', db_key: null, grams: 100, state: 'as_sold', confidence: 0.6, assumptions: [], est_per100: { kcal: 300, protein_g: 6, fat_g: 10, carbs_g: 45, fiber_g: 3 } }],
+    })
+    const r = await analyzeFood({ mode: 'analyze', text: 'מאפה' }, { env: noEnv(), providers: [fake('a', json)] })
+    expect(r.ok && r.analysis.items[0].source).toBe('ai')
+    expect(r.ok && r.analysis.items[0].per100.fiber_g).toBe(3)
+  })
+
   it('sends previous items + correction in correction mode', async () => {
     const p = fake('a', burgerJson)
     await analyzeFood(

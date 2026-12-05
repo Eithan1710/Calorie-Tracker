@@ -61,6 +61,7 @@ export const AI_JSON_SCHEMA = {
               protein_g: { type: 'number' },
               fat_g: { type: 'number' },
               carbs_g: { type: 'number' },
+              fiber_g: { type: ['number', 'null'] },
             },
             required: ['kcal', 'protein_g', 'fat_g', 'carbs_g'],
           },
@@ -229,6 +230,9 @@ async function resolveItem(ai: AiItem, ctx: ResolveCtx): Promise<Resolved | null
       est.kcal = Math.round(atwaterKcal(est))
       if (est.protein_g + est.fat_g + est.carbs_g > 100) return null
     }
+    // fibre is optional in the model's estimate; keep it only when it fits in what's left of the 100 g
+    const fib = ai.est_per100.fiber_g
+    if (typeof fib === 'number' && Number.isFinite(fib) && fib >= 0 && est.protein_g + est.fat_g + est.carbs_g + fib <= 100) est.fiber_g = fib
     per100 = est
     source = 'ai'
     confidence = Math.min(confidence, 0.7)

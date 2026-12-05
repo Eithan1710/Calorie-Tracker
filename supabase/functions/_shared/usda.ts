@@ -28,8 +28,12 @@ export function per100FromFdc(nutrients: FdcNutrient[]): Per100 | null {
   const protein = pick(nutrients, [1003], ['203'])
   const fat = pick(nutrients, [1004], ['204'])
   const carbs = pick(nutrients, [1005], ['205'])
+  // 1079 = Fiber, total dietary ("291") — optional: absent means "not reported", never zero
+  const fiber = pick(nutrients, [1079], ['291'])
   if (kcal === undefined || protein === undefined || fat === undefined) return null
-  return { kcal: Math.round(kcal), protein_g: protein, fat_g: fat, carbs_g: carbs ?? 0 }
+  const out: Per100 = { kcal: Math.round(kcal), protein_g: protein, fat_g: fat, carbs_g: carbs ?? 0 }
+  if (fiber !== undefined && fiber >= 0 && fiber <= 100) out.fiber_g = fiber
+  return out
 }
 
 export async function lookupUsda(

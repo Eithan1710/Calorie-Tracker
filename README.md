@@ -15,7 +15,8 @@ Open → see the balance → `+ הוסף אוכל` → type or photograph → `�
 
 - **Today dashboard** — calorie balance (eaten − burned) as the hero number, a number-line gauge with the
   **100–300 kcal deficit** target band, a plain-language status (`היעד הושג` / `כמעט שם` / `עודף קלורי` /
-  `הגירעון גדול מהיעד`), **protein vs. 120 g** with emphasis, fat, carbs, steps, workouts, and the food log.
+  `הגירעון גדול מהיעד`), **protein vs. 120 g** with emphasis, fat, carbs, **fibre vs. 30 g** (shown as `≥` when some
+  items have no fibre data), steps, workouts, and the food log.
   Mid-day it doesn't scare you with a "huge deficit" — it says how much is left to eat.
 - **Accounts** — closed app: username + password login only (no sign-up), stays signed in; nothing is reachable
   without logging in.

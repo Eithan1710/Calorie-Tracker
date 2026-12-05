@@ -44,6 +44,7 @@
   --protein-soft: #ebe7fd;
   --fat: #d99a12;
   --carbs: #2f8fcf;
+  --fiber: #5f8f2a;
   --eaten: #e2733d;
   --burned: #17181b;
   --active: #d23f6e;
@@ -78,6 +79,7 @@
     --protein-soft: #211d3a;
     --fat: #e8b043;
     --carbs: #5bb0e8;
+    --fiber: #9bc95b;
     --eaten: #f08a55;
     --burned: #f3f2ee;
     --active: #ff6f9a;
@@ -110,6 +112,7 @@
   --color-protein-soft: var(--protein-soft);
   --color-fat: var(--fat);
   --color-carbs: var(--carbs);
+  --color-fiber: var(--fiber);
   --color-eaten: var(--eaten);
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }

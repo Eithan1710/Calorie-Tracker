@@ -3,6 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Clock, Plus, Settings2, TriangleAlert
 import { exercisesForDate, foodForDate, useStore } from '../../data/store'
 import { MEALS, type Exercise, type FoodEntry } from '../../data/types'
 import { summarizeDay, type DaySummary } from '../../domain/day'
+import { FIBER_TARGET_G } from '../../domain/fiber'
 import { addDays, dayTarget, range, toDateKey, type GoalStatus } from '../../domain/goal'
 import { AnimatedNumber, Bar } from '../primitives'
 import { dateLong, dayTitle, fmt, fmtBalance, KCAL } from '../format'
@@ -84,9 +85,17 @@ export function Today({ date, actions, reminder }: { date: string; actions: Toda
           <EnergyCard s={summary} isToday={date === today} onSteps={actions.onSteps} />
           <WorkoutsCard s={summary} exercises={exercises} onOpen={actions.onExercise} />
           <ProteinCard s={summary} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <MacroTile label="שומן" value={summary.fat} color="var(--fat)" />
             <MacroTile label="פחמימות" value={summary.carbs} color="var(--carbs)" />
+            <MacroTile
+              label="סיבים"
+              value={summary.fiber}
+              color="var(--fiber)"
+              atLeast={summary.hasFood && !summary.fiberComplete}
+              sub={`יעד ${FIBER_TARGET_G}`}
+              title={summary.fiberComplete ? undefined : 'לחלק מהפריטים אין נתון סיבים, אז זה לפחות הערך הזה'}
+            />
           </div>
           {date === today && <Suggestions s={summary} date={date} />}
         </div>
@@ -354,17 +363,19 @@ function ProteinCard({ s }: { s: DaySummary }) {
   )
 }
 
-function MacroTile({ label, value, color }: { label: string; value: number; color: string }) {
+function MacroTile({ label, value, color, atLeast = false, sub, title }: { label: string; value: number; color: string; atLeast?: boolean; sub?: string; title?: string }) {
   return (
-    <div className="card animate-rise px-4 py-3.5" style={{ animationDelay: '100ms' }}>
+    <div className="card animate-rise min-w-0 px-3 py-3 sm:px-4 sm:py-3.5" style={{ animationDelay: '100ms' }} title={title}>
       <p className="flex items-center gap-1.5 text-sm text-ink-3">
-        <span className="size-2 rounded-full" style={{ background: color }} aria-hidden />
+        <span className="size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
         {label}
       </p>
-      <p className="mt-0.5 text-2xl font-semibold tracking-tight">
+      <p className="mt-0.5 text-xl font-semibold tracking-tight whitespace-nowrap sm:text-2xl">
+        {atLeast && <span className="me-0.5 text-lg font-normal text-ink-3" aria-label="לפחות">≥</span>}
         <AnimatedNumber value={value} format={fmt} />
-        <span className="ms-1 text-base font-normal text-ink-3">ג׳</span>
+        <span className="ms-1 text-sm font-normal text-ink-3 sm:text-base">ג׳</span>
       </p>
+      {sub && <p className="text-xs text-ink-3">{sub}</p>}
     </div>
   )
 }
