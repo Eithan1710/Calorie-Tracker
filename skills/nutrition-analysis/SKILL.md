@@ -105,7 +105,7 @@ the grams you report.
   close equivalent (e.g., "דניס" → `white_fish_cooked`, "קולה זירו" → no key, est ~0).
 - If no key fits, set `db_key: null`, provide `name_en` as a precise USDA-style search
   phrase ("chicken liver, cooked, pan-fried"), and **must** provide `est_per100`
-  (kcal, protein_g, fat_g, carbs_g per 100 g of the food in that state). These numbers
+  (kcal, protein_g, fat_g, carbs_g and fiber_g per 100 g of the food in that state). These numbers
   must be physically consistent: protein·4 + fat·9 + carbs·4 ≈ kcal (±15%), and
   protein + fat + carbs ≤ 100.
 - Packaged / branded foods: put the brand in `brand` ("דנונה", "יופלה", "תנובה", "אסם")
@@ -117,7 +117,7 @@ the grams you report.
   best `est_per100` from the typical label.
 - **A nutrition label is readable in the photo** (the table on a yoghurt cup, a bar, a
   bottle): copy its **per‑100 g** column into `est_per100` exactly as printed (energy kcal,
-  protein, fat, carbohydrates) and set `per100_from_label: true`, `db_key: null`. The label
+  protein, fat, carbohydrates, and dietary fibre when printed) and set `per100_from_label: true`, `db_key: null`. The label
   beats the table — the exact variant in hand (flavour, fat %) may differ from the table's
   entry for that product line. For `grams` use the package weight printed on it, or the
   per‑unit column (e.g. "ליחידה 143 kcal" next to "100 גרם 71 kcal" → ~200 g), with
@@ -183,7 +183,7 @@ When given the previous items and a correction ("זה היה 250 גרם אורז
       "state": "raw | cooked | as_sold | unknown",
       "brand": "string | null",
       "quantity_basis": "stated | counted | estimated",
-      "est_per100": { "kcal": 0, "protein_g": 0, "fat_g": 0, "carbs_g": 0 },
+      "est_per100": { "kcal": 0, "protein_g": 0, "fat_g": 0, "carbs_g": 0, "fiber_g": 0 },
       "per100_from_label": false,
       "confidence": 0.0,
       "assumptions": ["string"]
@@ -195,4 +195,6 @@ When given the previous items and a correction ("זה היה 250 גרם אורז
 ```
 
 `est_per100` may be `null` when `db_key` is set; it is required when `db_key` is null.
-Carbohydrates are *available* carbs (without fibre), as on Israeli labels.
+Carbohydrates are *available* carbs (without fibre), as on Israeli labels. Always include
+`fiber_g` (dietary fibre per 100 g; 0 for meat, fish, eggs, dairy, oil, sugar and drinks) —
+the user tracks fibre, and a missing value leaves the day's fibre incomplete.

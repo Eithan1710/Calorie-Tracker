@@ -28,8 +28,18 @@ export function per100FromFdc(nutrients: FdcNutrient[]): Per100 | null {
   const protein = pick(nutrients, [1003], ['203'])
   const fat = pick(nutrients, [1004], ['204'])
   const carbs = pick(nutrients, [1005], ['205'])
+  // 1079 = total dietary fibre ("291"); USDA carbs include it, Israeli labels (and the rest of the
+  // app's data) don't — subtract it, as the food database build does
+  const fiber = pick(nutrients, [1079], ['291'])
   if (kcal === undefined || protein === undefined || fat === undefined) return null
-  return { kcal: Math.round(kcal), protein_g: protein, fat_g: fat, carbs_g: carbs ?? 0 }
+  const r1 = (n: number) => Math.round(n * 10) / 10
+  return {
+    kcal: Math.round(kcal),
+    protein_g: protein,
+    fat_g: fat,
+    carbs_g: r1(Math.max(0, (carbs ?? 0) - (fiber ?? 0))),
+    ...(fiber !== undefined && fiber >= 0 ? { fiber_g: r1(fiber) } : {}),
+  }
 }
 
 export async function lookupUsda(

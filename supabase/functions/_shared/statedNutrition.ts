@@ -14,6 +14,8 @@ export interface StatedNutrition {
   protein_g?: number
   fat_g?: number
   carbs_g?: number
+  /** dietary fibre, g ("סיבים 5 גרם") — not part of the calories */
+  fiber_g?: number
   /** the values are per 100 g / ml ("60 קלוריות ל-100 גרם"), not for the whole portion */
   per100: boolean
 }
@@ -26,6 +28,7 @@ const KEYWORDS = {
   protein_g: `(?:חלבון|protein)`,
   carbs_g: `(?:פחמימות|פחמימה|פחמ['׳]?|carbs?|carbohydrates?)`,
   fat_g: `(?:שומנים|שומן|fat)`,
+  fiber_g: `(?:סיבים(?:\\s+תזונתיים)?|fib(?:er|re)s?)`,
 } as const
 type Key = keyof typeof KEYWORDS
 
@@ -97,6 +100,9 @@ export function parseStatedNutrition(raw: string | undefined | null): StatedNutr
       s[k] = v
     }
   }
+  // fibre (~2 kcal/g) — a number that can't fit in the calories is a misread, not a reason to drop the rest
+  const fib = got.fiber_g
+  if (fib !== undefined && fib >= 0 && fib * 2 <= kcal + 20) s.fiber_g = fib
   return s
 }
 
@@ -140,11 +146,17 @@ export function applyStatedNutrition(a: Analysis, s: StatedNutrition, opts: { wh
   const first = base[0]
   const name = a.items.length === 1 ? first.name : a.title
   const totals = { calories: Math.round(kcal), protein_g: r1(value('protein_g')), fat_g: r1(value('fat_g')), carbs_g: r1(value('carbs_g')) }
+  // fibre: the stated grams, else the analysed items' fibre when every one of them has it
+  const baseFiber = base.every((i) => typeof i.per100.fiber_g === 'number')
+    ? base.reduce((g, i) => g + ((i.per100.fiber_g ?? 0) * i.grams) / 100, 0)
+    : null
+  const fiberGrams = s.fiber_g !== undefined ? s.fiber_g * k : baseFiber
   const per100: Per100 = {
     kcal: r1((totals.calories * 100) / grams),
     protein_g: r1((totals.protein_g * 100) / grams),
     fat_g: r1((totals.fat_g * 100) / grams),
     carbs_g: r1((totals.carbs_g * 100) / grams),
+    ...(fiberGrams !== null ? { fiber_g: r1((fiberGrams * 100) / grams) } : {}),
   }
   const item: FoodItem = {
     id: newId(),
