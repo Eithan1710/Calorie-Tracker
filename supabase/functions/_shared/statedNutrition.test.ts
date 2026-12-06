@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { applyStatedNutrition, describesWholeMeal, parseStatedNutrition, statedFoodName } from './statedNutrition.ts'
+import { analysisFromStated, applyStatedNutrition, describesWholeMeal, parseStatedNutrition, statedFoodName } from './statedNutrition.ts'
 import { analyzeFood, isOilItem } from './pipeline.ts'
 import { ProviderError, type NutritionAIProvider } from './providers.ts'
 
@@ -7,6 +7,17 @@ const noEnv = (k: string) => ({ USDA_FDC_DISABLED: 'true' })[k as 'USDA_FDC_DISA
 const fake = (reply: string): NutritionAIProvider => ({ id: 'a', supportsVision: true, complete: vi.fn(async () => ({ text: reply, model: 'm' })) })
 
 describe('values the user wrote', () => {
+  it('reads dietary fibre too ("סיבים 17.8") — kept on the item, never in the calories', () => {
+    const s = parseStatedNutrition('גרנולה\nקלוריות 442\nחלבון 26\nפחמימות 52\nשומן 10.5\nסיבים 17.8')
+    expect(s).toEqual({ kcal: 442, protein_g: 26, carbs_g: 52, fat_g: 10.5, fiber_g: 17.8, per100: false })
+    expect(parseStatedNutrition('חטיף 200 קלוריות 10 גרם חלבון 5 גרם סיבים תזונתיים')?.fiber_g).toBe(5)
+    const a = analysisFromStated('חטיף 200 קלוריות 10 גרם חלבון 20 גרם פחמימות 8 גרם שומן 5 גרם סיבים', parseStatedNutrition('חטיף 200 קלוריות 10 גרם חלבון 20 גרם פחמימות 8 גרם שומן 5 גרם סיבים')!)!
+    const it0 = a.items[0]
+    expect(Math.round(((it0.per100.fiber_g ?? 0) * it0.grams) / 100)).toBe(5)
+    expect(a.totals.calories).toBe(200)
+    expect(statedFoodName('חטיף 200 קלוריות 10 גרם חלבון 5 גרם סיבים')).toBe('חטיף')
+  })
+
   it('30.11: one nutrient per line, "כ-" after the name — the number above is never the next nutrient', () => {
     const want = { kcal: 386, protein_g: 35, carbs_g: 49, fat_g: 7, per100: false }
     expect(parseStatedNutrition('קלוריות כ-386\nחלבון כ-35 גרם\nפחמימות כ-49 גרם\nשומן כ-7 גרם\nעוגת שוקלד חלבון')).toEqual(want)
@@ -141,5 +152,21 @@ describe('oil the user wrote, without a catalog key', () => {
     expect(isOilItem({ name_he: 'טונה בשמן' })).toBe(false)
     expect(isOilItem({ name_he: 'שמנת' })).toBe(false)
     expect(isOilItem({ name_he: 'x', db_key: 'olive_oil' })).toBe(true)
+  })
+})
+
+describe('fibre on every item', () => {
+  it("an AI estimate keeps the model's fibre (it never changes the calories)", async () => {
+    const reply = JSON.stringify({
+      status: 'ok', meal_title_he: 'קערת דגנים', emoji: '🥣', overall_confidence: 0.7, clarification_he: null,
+      items: [
+        { name_he: 'עוגיית קינואה של סבתא', name_en: 'grandma quinoa cookie', db_key: null, grams: 40, state: 'as_sold', quantity_basis: 'stated', confidence: 0.7, assumptions: [],
+          est_per100: { kcal: 380, protein_g: 10, fat_g: 6, carbs_g: 65, fiber_g: 9 } },
+      ],
+    })
+    const r = await analyzeFood({ mode: 'analyze', text: '40 גרם עוגיית קינואה של סבתא' }, { env: noEnv, providers: [fake(reply)] })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.analysis.items[0].per100.fiber_g).toBe(9)
   })
 })

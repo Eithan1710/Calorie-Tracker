@@ -269,6 +269,13 @@ async function resolveItem(ai: AiItem, ctx: ResolveCtx): Promise<Resolved | null
   }
 
   if (!per100) return null
+  // fibre: a record without it (a label read from a photo, an AI estimate, some packaged products)
+  // takes the model's own estimate — it never changes the calories, and without it the day's fibre
+  // is left incomplete
+  const estFiber = ai.est_per100?.fiber_g
+  if ((per100.fiber_g === undefined || per100.fiber_g === null) && typeof estFiber === 'number' && estFiber >= 0 && estFiber <= 100) {
+    per100 = { ...per100, fiber_g: Math.round(estFiber * 10) / 10 }
+  }
   const p100: Per100 = per100
 
   const item: FoodItem = {

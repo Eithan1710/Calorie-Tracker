@@ -120,6 +120,11 @@ def main():
             entry['ref_name'] = ref['note']
             ref_desc = f"הערכה: {ref['note']}"
 
+        # fibre the source doesn't give (a label without the line): the spec's value, so the day's
+        # fibre isn't left incomplete — 0 for tuna / plain dairy, a reference value otherwise
+        if spec.get('fiber') is not None and values.get('fiber_g') is None:
+            values['fiber_g'] = spec['fiber']
+            entry['fib'] = r1(spec['fiber'])
         entry['units'] = spec['units']
         for opt in ('includes', 'pair', 'no_oil', 'fat_added', 'note'):
             if spec.get(opt):
