@@ -276,13 +276,8 @@ test.describe('daily logging', () => {
     await expect(page.getByRole('region', { name: 'מה אכלתי' })).toContainText('איווה: משולב (עוף + שניצל) עם נודלס, מלפפון ועגבנייה וכרוב סגול')
     await expect(hero(page)).toContainText(String(kcal))
 
-    // diagnostics for the mobile run
-    console.log('DIAG', JSON.stringify(await page.evaluate(() => ({
-      overflow: document.body.style.overflow, htmlOverflow: document.documentElement.style.overflow, y: window.scrollY,
-      scale: window.visualViewport?.scale, vvTop: window.visualViewport?.offsetTop, vvH: window.visualViewport?.height, ih: window.innerHeight,
-      dock: [...document.querySelectorAll('button')].filter((b) => b.getAttribute('aria-label') === 'הוסף אוכל').map((b) => JSON.stringify(b.getBoundingClientRect())),
-      layers: [...document.querySelectorAll('[role=presentation]')].map((d) => (d as HTMLElement).style.pointerEvents),
-    }))))
+    // a long meal name never makes the page wider than the phone (it used to: the browser zoomed out)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && window.visualViewport!.scale === 1)).toBe(true)
     // snacks: popcorn asks about butter (from the add sheet this time)
     await page.getByRole('button', { name: 'הוסף אוכל' }).first().click()
     await page.getByRole('dialog').getByTestId('quick-add').getByRole('button', { name: 'חטיפים' }).click()
