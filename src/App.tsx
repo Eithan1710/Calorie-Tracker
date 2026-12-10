@@ -90,6 +90,8 @@ export default function App() {
   const [sheet, setSheet] = useState<SheetName>(null)
   const [entryId, setEntryId] = useState<string | null>(null)
   const [photo, setPhoto] = useState<File | null>(null)
+  /** the add sheet opened from a quick-add chip: that category */
+  const [quickStart, setQuickStart] = useState<string | null>(null)
   /** a fresh add sheet per opening: never a frame of the previous meal's result */
   const [addKey, setAddKey] = useState(0)
   const [reminder, setReminder] = useState(false)
@@ -140,10 +142,18 @@ export default function App() {
 
   const openAdd = useCallback(() => {
     setPhoto(null)
+    setQuickStart(null)
+    setAddKey((k) => k + 1)
+    setSheet('add')
+  }, [])
+  const openQuick = useCallback((category: string) => {
+    setPhoto(null)
+    setQuickStart(category)
     setAddKey((k) => k + 1)
     setSheet('add')
   }, [])
   const onPhoto = useCallback((f: File) => {
+    setQuickStart(null)
     setPhoto(f)
     setAddKey((k) => k + 1)
     setSheet('add')
@@ -219,6 +229,7 @@ export default function App() {
             reminder={reminder}
             actions={{
               onAddFood: openAdd,
+              onQuickAdd: openQuick,
               onOpenEntry: setEntryId,
               onExercise: () => setSheet('exercise'),
               onSteps: () => setSheet('steps'),
@@ -247,7 +258,7 @@ export default function App() {
       <Dock tab={tab} onToday={goToday} onPlan={goPlan} onHistory={goHistory} onAdd={openAdd} onPhoto={onPhoto} />
       <ReadyMark />
 
-      <AddFoodSheet key={addKey} open={sheet === 'add'} onClose={closeSheet} date={date} initialPhoto={photo} />
+      <AddFoodSheet key={addKey} open={sheet === 'add'} onClose={closeSheet} date={date} initialPhoto={photo} initialQuick={quickStart} />
       {planAdd !== null && (
         <AddFoodSheet
           key={`plan-${planKey}`}

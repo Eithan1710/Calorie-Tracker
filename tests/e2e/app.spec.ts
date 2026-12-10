@@ -247,6 +247,11 @@ test.describe('daily logging', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(hero(page)).toContainText('202')
     await expect(page.getByRole('region', { name: 'מה אכלתי' })).toContainText('יוגורט חלבון GO פאי תפוחים עם שוקולד מריר')
+    // also one tap from the Today screen, under the favourites: straight into the steps
+    await page.getByRole('region', { name: 'מה אכלתי' }).getByTestId('quick-add').getByRole('button', { name: /יוגורט חלבון/ }).click()
+    await expect(page.getByRole('dialog').getByTestId('quick-flow')).toBeVisible()
+    await page.getByRole('dialog').getByTestId('quick-flow').getByRole('button', { name: /GO דובדבן/ }).click()
+    await expect(page.getByRole('dialog').getByTestId('quick-kcal')).toHaveText('126')
   })
 
   test('favourite meal: star it once, then one tap on the Today screen logs it again', async ({ page }, info) => {
@@ -257,7 +262,7 @@ test.describe('daily logging', () => {
     const log = page.getByRole('region', { name: 'מה אכלתי' })
     await expect(log.getByTestId('favorites')).toHaveCount(0)
     // star it from the meal's edit sheet
-    await log.getByRole('button', { name: /יוגורט חלבון/ }).click()
+    await log.getByRole('listitem').getByRole('button', { name: /יוגורט חלבון/ }).first().click()
     await page.getByRole('dialog').getByRole('button', { name: 'הוסף למועדפים' }).click()
     await expect(page.getByRole('dialog').getByRole('button', { name: 'הסר מהמועדפים' })).toHaveAttribute('aria-pressed', 'true')
     // only on another weekday → not offered today; cleared → every day again
@@ -268,7 +273,7 @@ test.describe('daily logging', () => {
     await expect(days).toContainText('רק בימים המסומנים')
     await page.keyboard.press('Escape')
     await expect(log.getByTestId('favorites')).toHaveCount(0)
-    await log.getByRole('button', { name: /יוגורט חלבון/ }).click()
+    await log.getByRole('listitem').getByRole('button', { name: /יוגורט חלבון/ }).first().click()
     await page.getByRole('dialog').getByTestId('favorite-days').getByRole('button', { name: `יום ${other}` }).click()
     await expect(page.getByRole('dialog').getByTestId('favorite-days')).toContainText('בכל יום')
     await page.keyboard.press('Escape')

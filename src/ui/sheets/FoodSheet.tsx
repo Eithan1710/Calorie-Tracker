@@ -12,7 +12,7 @@ import { showToast } from '../toast'
 import { fmt, haptic, KCAL } from '../format'
 import { FavoriteDays, FavoritesBar, toggleFavoriteEntry, useFavorites } from '../Favorites'
 import { findFavorite } from '../../domain/favorites'
-import type { QuickCategory, QuickMeal } from '../../domain/quickAdd'
+import { categoryById, type QuickCategory, type QuickMeal } from '../../domain/quickAdd'
 import { QuickAddCards, QuickAddFlow } from '../QuickAdd'
 
 type Phase = 'input' | 'search' | 'quick' | 'analyzing' | 'review' | 'error'
@@ -131,7 +131,7 @@ export interface PlannedFood {
  * search / favourites / recent meals, but the result goes into the plan instead of the food log
  * (no photo is stored and nothing is queued for later).
  */
-export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, onPlan }: { open: boolean; onClose: () => void; date: string; initialPhoto: File | null; initialMeal?: Meal; onPlan?: (food: PlannedFood, meal: Meal) => void }) {
+export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, initialQuick, onPlan }: { open: boolean; onClose: () => void; date: string; initialPhoto: File | null; initialMeal?: Meal; initialQuick?: string | null; onPlan?: (food: PlannedFood, meal: Meal) => void }) {
   const planning = Boolean(onPlan)
   const [phase, setPhase] = useState<Phase>('input')
   const [quickCat, setQuickCat] = useState<QuickCategory | null>(null)
@@ -159,10 +159,15 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, o
     setAnalysis(null)
     setPhoto(null)
     setError(null)
-    if (initialPhoto) void attachAndAnalyze(initialPhoto)
+    // opened from a quick-add chip on the Today screen: straight into that category
+    const quick = initialQuick ? categoryById(initialQuick) : undefined
+    setQuickMeal(null)
+    setQuickCat(quick ?? null)
+    if (quick) setPhase('quick')
+    else if (initialPhoto) void attachAndAnalyze(initialPhoto)
     else setTimeout(() => textRef.current?.focus(), 320)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialPhoto, initialMeal])
+  }, [open, initialPhoto, initialMeal, initialQuick])
 
   async function loadPhoto(file: File): Promise<PreparedImage | null> {
     setPhotoBusy(true)
@@ -441,20 +446,21 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, o
               </button>
             )}
             {!photo && (
-              <QuickAddCards
-                onOpen={(c) => {
-                  setQuickCat(c)
-                  setQuickMeal(null)
-                  setPhase('quick')
-                }}
-              />
-            )}
-            {!photo && (
               <FavoritesBar
                 date={date}
                 meal={meal}
                 onLogged={onClose}
                 onPick={onPlan ? (f) => onPlan({ title: f.title, emoji: f.emoji, items: f.items as Analysis['items'], totals: f.totals, confidence: f.confidence, provider: f.provider }, meal) : undefined}
+              />
+            )}
+            {!photo && (
+              <QuickAddCards
+                chips
+                onOpen={(c) => {
+                  setQuickCat(c)
+                  setQuickMeal(null)
+                  setPhase('quick')
+                }}
               />
             )}
             {recents.length > 0 && !photo && (

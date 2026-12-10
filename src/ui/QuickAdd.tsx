@@ -6,13 +6,13 @@ import { choicesOf, fiberOf, quickItems, quickMeal, QUICK_CATEGORIES, type Quick
 import { fmt, haptic, KCAL } from './format'
 
 /** The categories, as big cards (the add sheet's first screen). */
-export function QuickAddCards({ onOpen }: { onOpen: (cat: QuickCategory) => void }) {
+export function QuickAddCards({ onOpen, chips = false, className = '' }: { onOpen: (cat: QuickCategory) => void; chips?: boolean; className?: string }) {
   return (
-    <section aria-label="הכנסה מהירה" data-testid="quick-add">
+    <section aria-label="הכנסה מהירה" data-testid="quick-add" className={className}>
       <p className="mb-2 flex items-center gap-1 text-sm font-medium text-ink-3">
-        <Zap className="size-3.5 fill-current text-warn" aria-hidden /> הכנסה מהירה
+        <Zap className="size-3.5 fill-current text-warn" aria-hidden /> הכנסה מהירה · בוחרים רכיבים
       </p>
-      <div className="grid grid-cols-2 gap-2">
+      <div className={chips ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-2'}>
         {QUICK_CATEGORIES.map((c) => (
           <button
             key={c.id}
@@ -21,9 +21,13 @@ export function QuickAddCards({ onOpen }: { onOpen: (cat: QuickCategory) => void
               haptic()
               onOpen(c)
             }}
-            className="pressable flex min-h-16 items-center gap-2.5 rounded-2xl bg-surface-2 px-4 text-start text-[16px] font-semibold"
+            className={
+              chips
+                ? 'pressable flex min-h-11 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[15px] font-medium'
+                : 'pressable flex min-h-16 items-center gap-2.5 rounded-2xl bg-surface-2 px-4 text-start text-[16px] font-semibold'
+            }
           >
-            <span className="text-2xl" aria-hidden>
+            <span className={chips ? '' : 'text-2xl'} aria-hidden>
               {c.emoji}
             </span>
             {c.title}
