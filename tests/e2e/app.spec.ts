@@ -276,8 +276,9 @@ test.describe('daily logging', () => {
     await expect(page.getByRole('region', { name: 'מה אכלתי' })).toContainText('איווה: משולב (עוף + שניצל) עם נודלס, מלפפון ועגבנייה וכרוב סגול')
     await expect(hero(page)).toContainText(String(kcal))
 
-    // snacks: popcorn asks about butter
-    await quick.getByRole('button', { name: 'חטיפים' }).click()
+    // snacks: popcorn asks about butter (from the add sheet this time)
+    await page.getByRole('button', { name: 'הוסף אוכל' }).first().click()
+    await page.getByRole('dialog').getByTestId('quick-add').getByRole('button', { name: 'חטיפים' }).click()
     await flow.getByRole('button', { name: /פופקורן/ }).click()
     await expect(flow.getByRole('heading', { name: 'עם חמאה?' })).toBeVisible()
     await expect(page.getByRole('dialog').getByTestId('quick-add-button')).toBeDisabled()
