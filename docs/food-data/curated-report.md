@@ -5,7 +5,7 @@ kcal: old value → new value from the referenced record. "alt" = other records 
 (⚠️ = differs by more than 15 %, see the note in the spec). Carbohydrates are *available* carbs
 (without fibre), as on Israeli labels; USDA totals were converted by subtracting fibre.
 
-Entries: 212 (previous table: ?).
+Entries: 226 (previous table: ?).
 
 | key | שם | kcal לפני | kcal עכשיו | שינוי | אימות | מקור | השוואה | דגלים |
 |---|---|---|---|---|---|---|---|---|
@@ -86,6 +86,9 @@ Entries: 212 (previous table: ?).
 | `steak` | סטייק אנטריקוט (צלוי) | חדש | 285 |  | official | `fdc:172165` Beef, rib eye steak, boneless, lip off, separable lean and fat, trimmed to 0" fat, choice, cooked, grilled | `moh:610` 152 (-47%) ⚠️ |  |
 | `sinta` | סינטה (צלויה) | חדש | 188 |  | official | `fdc:168635` Beef, top sirloin, steak, separable lean only, trimmed to 0" fat, choice, cooked, broiled |  |  |
 | `kebab` | קבב בקר | חדש | 153 |  | recipe | `moh:667` קבב, מבשר בקר ללא תוספת שמן | `moh:661` 203 (+33%) ⚠️ |  |
+| `chicken_roast` | עוף צלוי (שוק וירך, עם עור) | חדש | 205 |  | official | `moh:837` בשר עוף, רגל, שוק וירך, ללא עצם, צלוי, גריל, אפוי, נאכל עם עור |  |  |
+| `beef_stew` | בשר בקר מבושל (גולאש) | חדש | 171 |  | label | `moh:627` בשר בקר, גולש, מבושל, בשר בלבד |  |  |
+| `meat_pastry` | מאפה בשר (בורקס בשר) | חדש | 306 |  | recipe | `moh:3004` בורקס במילוי בשר בקר |  |  |
 | `meatballs` | קציצות ברוטב עגבניות | חדש | 135 |  | recipe | `moh:672` קציצות בשר בקר, ברוטב עגבניות מרסק עגבניות ללא שמן |  |  |
 | `turkey_deli` | פסטרמה הודו | חדש | 102 |  | label | `moh:1122` נקניק, פסטרמה הודו, יחיעם |  |  |
 | `hot_dog` | נקניקייה | חדש | 199 |  | label | `moh:1100` נקניקיות הודו ועוף, זוגלובק, יחיעם, טירת צבי |  |  |
@@ -99,6 +102,7 @@ Entries: 212 (previous table: ?).
 | `rice_home` | אורז ביתי (מבושל עם שמן) | חדש | 187 |  | recipe | `moh:2777` אורז עם אטריות בשמן זית |  |  |
 | `rice_white_raw` | אורז לבן (יבש) | חדש | 365 |  | official | `moh:2730` אורז, לבן, לא מבושל |  |  |
 | `rice_brown_cooked` | אורז מלא (מבושל) | חדש | 110 |  | official | `moh:2727` אורז מלא, מבושל,רגיל/אינסטנט,ללא תוספת שומן בבישול | `fdc:169704` 123 (+12%) |  |
+| `noodles_stirfry` | נודלס מוקפץ עם ירקות | חדש | 105 |  | recipe | `moh:9381` אטריות ביצים מוקפצות עם ירקות ושמן קנולה |  |  |
 | `pasta_cooked` | פסטה (מבושלת) | חדש | 158 |  | official | `fdc:168928` Pasta, cooked, unenriched, without added salt |  |  |
 | `pasta_dry` | פסטה (יבשה) | חדש | 371 |  | official | `fdc:168927` Pasta, dry, unenriched | `off:7290000060880` 351 (-5%) |  |
 | `pasta_bolognese` | פסטה בולונז | חדש | 131 |  | recipe | מתכון: פסטה מבושלת 220 + רוטב בולונז 130 (`fdc:168928` + `moh:9300`) |  |  |
@@ -151,6 +155,9 @@ Entries: 212 (previous table: ?).
 | `honey` | דבש | חדש | 304 |  | official | `moh:4544` דבש |  |  |
 | `silan` | סילאן | חדש | 316 |  | label | `moh:4547` סירופ תמרים, סילאן |  |  |
 | `sugar` | סוכר | חדש | 387 |  | official | `moh:4500` סוכר, לבן, רגיל או קוביות |  |  |
+| `frishman_salad` | סלט ירקות (פרישמן) | חדש | 30 |  | label | תווית: מלפפון, עגבנייה, כרוב סגול, בצל ופטרוזיליה — לפי הפירוט שלך, ל-250 ג׳ |  |  |
+| `frishman_chicken` | חזה עוף (פרישמן) | חדש | 167 |  | label | תווית: חזה עוף מבושל — לפי הפירוט שלך, ל-150 ג׳ |  |  |
+| `garlic_lemon` | שום לימון | חדש | 300 |  | label | תווית: כפית שום לימון — לפי הפירוט שלך, 15 קק״ל |  |  |
 | `maple_syrup` | סירופ מייפל | חדש | 260 |  | official | `moh:4528` סירופ מייפל, 100% מייפל, כולל קרם מייפל |  |  |
 | `jam` | ריבה | חדש | 278 |  | official | `moh:4577` ריבה, כל הטעמים |  |  |
 | `halva` | חלבה | חדש | 522 |  | official | `moh:4711` חלבה פשוטה |  |  |
@@ -174,6 +181,7 @@ Entries: 212 (previous table: ?).
 | `cauliflower` | כרובית (מבושלת) | חדש | 23 |  | official | `fdc:170397` Cauliflower, cooked, boiled, drained, without salt |  |  |
 | `zucchini` | קישוא (מבושל) | חדש | 20 |  | official | `moh:4067` קישואים מבושלים עם מלח, ללא תוספת שומן בבישול |  |  |
 | `cabbage` | כרוב | חדש | 25 |  | official | `moh:3767` כרוב לבן, טרי |  |  |
+| `red_cabbage` | כרוב סגול | חדש | 31 |  | official | `moh:3774` כרוב אדום, טרי |  |  |
 | `onion` | בצל | חדש | 40 |  | official | `moh:3820` בצל לבן או אדום, טרי |  |  |
 | `mushrooms` | פטריות (מבושלות) | חדש | 28 |  | official | `fdc:169252` Mushrooms, white, cooked, boiled, drained, without salt |  |  |
 | `veg_soup` | מרק ירקות | חדש | 18 |  | recipe | `moh:4339` מרק ירקות עם בצל, גזר, קישוא ותפו"א, ללא תוספת שומן |  |  |
@@ -201,6 +209,12 @@ Entries: 212 (previous table: ?).
 | `chips` | תפוצ׳יפס | חדש | 542 |  | label | `moh:3477` תפוחי אדמה, חטיף, תפוצ'יפס/טבעי/ קראנצ', שטראוס |  |  |
 | `pretzels` | בייגלה | חדש | 411 |  | label | `moh:2598` בייגלה, מקלות מלוחים, גריסיני, אסם, בייגל בייגל, מצות ראשון |  |  |
 | `popcorn` | פופקורן | חדש | 500 |  | official | `moh:8831` פופקורן, הוכן בבית עם שמן ללא מלח |  |  |
+| `popcorn_butter` | פופקורן עם חמאה | חדש | 538 |  | official | `moh:2592` פופקורן, מותפח בשמן, בתוספת חמאה |  |  |
+| `cheetos` | צ'יטוס (בוטנים) | חדש | 547 |  | label | `moh:2582` חטיף מלוח, ציטוס בוטנים,עלית |  |  |
+| `cheetos_baked` | צ'יטוס אפוי טעמים | חדש | 535 |  | label | `moh:9471` חטיף מלוח, תירס, צ'יטוס אפוי טעמים, עלית |  |  |
+| `cheetos_crunchy` | צ'יטוס קראנצ'י גבינה | חדש | 550 |  | label | `off:7290106663183` צ׳יטוס Crunchy בטעם גבינה |  |  |
+| `doritos` | דוריטוס | חדש | 518 |  | label | `moh:2586` חטיף מלוח, דוריטוס, טורטילה, עלית, פוקו לוקו |  |  |
+| `doritos_coconut_curry` | דוריטוס קוקוס קארי | חדש | 530 |  | label | `off:7290119381630` Doritos Coconut Curry |  |  |
 | `dark_chocolate` | שוקולד מריר | חדש | 598 |  | official | `fdc:170273` Chocolate, dark, 70-85% cacao solids |  |  |
 | `milk_chocolate` | שוקולד חלב | חדש | 535 |  | official | `moh:4644` שוקולד חלב פשוט |  |  |
 | `ice_cream` | גלידה | חדש | 213 |  | label | `moh:293` גלידת שמנת כל הטעמים מלבד שוקולד, שטראוס, נסטלה JOYA |  |  |

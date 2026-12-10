@@ -254,6 +254,37 @@ test.describe('daily logging', () => {
     await expect(page.getByRole('dialog').getByTestId('quick-kcal')).toHaveText('126')
   })
 
+  test('quick add: a restaurant meal with several salads, and a snack with a follow-up question', async ({ page }) => {
+    await page.goto('/')
+    const quick = page.getByRole('region', { name: 'מה אכלתי' }).getByTestId('quick-add')
+    await quick.getByRole('button', { name: 'איווה' }).click()
+    const flow = page.getByRole('dialog').getByTestId('quick-flow')
+    await flow.getByRole('button', { name: /משולב/ }).click()
+    await flow.getByRole('button', { name: /^נודלס/ }).click()
+    // several salads, then "המשך"
+    await flow.getByRole('button', { name: /מלפפון ועגבנייה/ }).click()
+    await flow.getByRole('button', { name: /כרוב סגול/ }).click()
+    await expect(flow.getByRole('button', { name: /כרוב סגול/ })).toHaveAttribute('aria-pressed', 'true')
+    await flow.getByRole('button', { name: 'המשך' }).click()
+    await flow.getByRole('button', { name: 'בלי לחם' }).click()
+    // chicken 150 + schnitzel 150 + noodles + 2 salads
+    await expect(flow.getByTestId('quick-item')).toHaveCount(5)
+    const kcal = Number(await flow.getByTestId('quick-kcal').textContent())
+    await page.getByRole('dialog').getByTestId('quick-add-button').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'מה אכלתי' })).toContainText('איווה: משולב (עוף + שניצל) עם נודלס, מלפפון ועגבנייה וכרוב סגול')
+    await expect(hero(page)).toContainText(String(kcal))
+
+    // snacks: popcorn asks about butter
+    await quick.getByRole('button', { name: 'חטיפים' }).click()
+    await flow.getByRole('button', { name: /פופקורן/ }).click()
+    await expect(flow.getByRole('heading', { name: 'עם חמאה?' })).toBeVisible()
+    await expect(page.getByRole('dialog').getByTestId('quick-add-button')).toBeDisabled()
+    await flow.getByRole('button', { name: /^עם חמאה/ }).click()
+    await expect(page.getByRole('dialog').getByTestId('quick-add-button')).toBeEnabled()
+    await expect(flow.getByRole('heading', { name: 'פופקורן עם חמאה' })).toBeVisible()
+  })
+
   test('favourite meal: star it once, then one tap on the Today screen logs it again', async ({ page }, info) => {
     await page.goto('/')
     await addText(page, 'יוגורט חלבון')

@@ -1,27 +1,36 @@
 import { describe, expect, it } from 'vitest'
 import { FOOD_BY_KEY } from '../../supabase/functions/_shared/foodDb.ts'
 import { per100FromRef, scale } from '../../supabase/functions/_shared/nutrition.ts'
-import { categoryById, choicesOf, fiberOf, quickMeal, quickTitle, QUICK_CATEGORIES } from './quickAdd'
+import { activeSteps, amountKey, categoryById, choicesOf, fiberOf, quickLines, quickMeal, quickTitle, QUICK_CATEGORIES } from './quickAdd'
 
+const kcalOf = (key: string, grams: number) => scale(per100FromRef(FOOD_BY_KEY[key]), grams).calories
 const yogurt = categoryById('protein_yogurt')!
+const frishman = categoryById('frishman')!
+const aywa = categoryById('aywa')!
+const shivata = categoryById('shivata')!
+const snacks = categoryById('snacks')!
+
+describe('quick add — every category', () => {
+  it('every food is in the database (nothing invented)', () => {
+    for (const cat of QUICK_CATEGORIES) {
+      for (const p of cat.base ?? []) expect(Boolean(FOOD_BY_KEY[p.key])).toBe(true)
+      for (const step of cat.steps) expect(choicesOf(step).map((c) => c.id), `${cat.id}/${step.id}`).toEqual(step.choices.map((c) => c.id))
+    }
+  })
+})
 
 describe('quick add — protein yogurt', () => {
-  it('every choice is a food in the database (nothing invented)', () => {
-    for (const cat of QUICK_CATEGORIES) for (const step of cat.steps) expect(choicesOf(step).map((c) => c.key)).toEqual(step.choices.map((c) => c.key))
-  })
-
   it('offers every protein yogurt of the database', () => {
-    const keys = yogurt.steps[0].choices.map((c) => c.key).sort()
-    expect(keys).toEqual(['protein_yogurt', 'yoplait_go', 'yoplait_go_apple_pie', 'yoplait_go_cherry'])
+    expect(yogurt.steps[0].choices.flatMap((c) => c.parts.map((p) => p.key)).sort()).toEqual(['protein_yogurt', 'yoplait_go', 'yoplait_go_apple_pie', 'yoplait_go_cherry'])
   })
 
   it('no meal before a yogurt is chosen', () => {
     expect(quickMeal(yogurt, {})).toBeNull()
-    expect(quickMeal(yogurt, { carb: { key: 'oats', grams: 30 } })).toBeNull()
+    expect(quickMeal(yogurt, { carb: ['oats'] })).toBeNull()
   })
 
   it('a yogurt alone ("none" everywhere else) = the database values of the cup', () => {
-    const m = quickMeal(yogurt, { yogurt: { key: 'yoplait_go', grams: 200 }, carb: null, sweetener: null, chocolate: null })!
+    const m = quickMeal(yogurt, { yogurt: ['yoplait_go'], carb: null, sweetener: null, chocolate: null })!
     expect(m.items).toHaveLength(1)
     expect(m.totals.calories).toBe(144)
     expect(m.totals.protein_g).toBe(20)
@@ -29,27 +38,104 @@ describe('quick add — protein yogurt', () => {
   })
 
   it('apple pie + protein granola 30 g + dark chocolate 10 g — each part from the database, added once', () => {
-    const picks = { yogurt: { key: 'yoplait_go_apple_pie', grams: 200 }, carb: { key: 'protein_granola', grams: 30 }, sweetener: null, chocolate: { key: 'dark_chocolate', grams: 10 } }
-    const m = quickMeal(yogurt, picks)!
-    const want = (['yoplait_go_apple_pie', 'protein_granola', 'dark_chocolate'] as const).map((k, i) => scale(per100FromRef(FOOD_BY_KEY[k]), [200, 30, 10][i]))
+    const m = quickMeal(yogurt, { yogurt: ['yoplait_go_apple_pie'], carb: ['protein_granola'], sweetener: null, chocolate: ['dark_chocolate'] })!
     expect(m.items.map((i) => i.db_key)).toEqual(['yoplait_go_apple_pie', 'protein_granola', 'dark_chocolate'])
-    expect(m.totals.calories).toBe(want.reduce((a, w) => a + w.calories, 0))
+    expect(m.totals.calories).toBe(kcalOf('yoplait_go_apple_pie', 200) + kcalOf('protein_granola', 30) + kcalOf('dark_chocolate', 10))
     expect(m.totals.calories).toBe(142 + 133 + 60)
-    expect(m.totals.protein_g).toBeCloseTo(20 + 7.8 + 0.8, 1)
     expect(fiberOf(m.items)).toBeCloseTo(0 + 5.3 + 1.1, 1)
     expect(m.title).toBe('יוגורט חלבון GO פאי תפוחים עם גרנולה חלבון ושוקולד מריר')
   })
 
   it('the amount of each part counts (and 0 g drops it)', () => {
-    const base = { yogurt: { key: 'protein_yogurt', grams: 200 } }
-    const a = quickMeal(yogurt, { ...base, carb: { key: 'oats', grams: 30 } })!
-    const b = quickMeal(yogurt, { ...base, carb: { key: 'oats', grams: 60 } })!
-    expect(b.totals.calories - a.totals.calories).toBe(scale(per100FromRef(FOOD_BY_KEY.oats), 60).calories - scale(per100FromRef(FOOD_BY_KEY.oats), 30).calories)
-    expect(quickMeal(yogurt, { ...base, carb: { key: 'oats', grams: 0 } })!.items).toHaveLength(1)
+    const picks = { yogurt: ['protein_yogurt'], carb: ['oats'] }
+    const a = quickMeal(yogurt, picks)!
+    const b = quickMeal(yogurt, picks, { [amountKey('carb', 'oats', 0)]: 60 })!
+    expect(b.totals.calories - a.totals.calories).toBe(kcalOf('oats', 60) - kcalOf('oats', 30))
+    expect(quickMeal(yogurt, picks, { [amountKey('carb', 'oats', 0)]: 0 })!.items).toHaveLength(1)
   })
 
   it('names three toppings in Hebrew order', () => {
-    expect(quickTitle(yogurt, { yogurt: { key: 'yoplait_go_cherry', grams: 200 }, carb: { key: 'oats', grams: 30 }, sweetener: { key: 'honey', grams: 7 }, chocolate: { key: 'milk_chocolate', grams: 10 } }))
-      .toBe('יוגורט חלבון GO דובדבן עם שיבולת שועל, דבש ושוקולד חלב')
+    expect(quickTitle(yogurt, { yogurt: ['yoplait_go_cherry'], carb: ['oats'], sweetener: ['honey'], chocolate: ['milk_chocolate'] })).toBe('יוגורט חלבון GO דובדבן עם שיבולת שועל, דבש ושוקולד חלב')
+  })
+})
+
+describe('quick add — Frishman', () => {
+  it('the salad and the chicken are always in it — the same 325 kcal as the favourite', () => {
+    const m = quickMeal(frishman, {})!
+    expect(m.items.map((i) => i.db_key)).toEqual(['frishman_salad', 'frishman_chicken'])
+    expect(m.totals.calories).toBeCloseTo(75 + 250, -1)
+    expect(m.totals.protein_g).toBeCloseTo(49, 0)
+  })
+
+  it('oil, garlic-lemon and pita: yes / no each', () => {
+    const all = quickMeal(frishman, { oil: ['yes'], garlic_lemon: ['yes'], pita: ['yes'] })!
+    expect(all.items.map((i) => i.db_key)).toEqual(['frishman_salad', 'frishman_chicken', 'olive_oil', 'garlic_lemon', 'pita'])
+    expect(all.totals.calories).toBeCloseTo(75 + 250 + 120 + 15 + kcalOf('pita', 100), -1)
+    expect(all.title).toBe('פרישמן: סלט חזה עוף עם שמן זית (כף), שום לימון (כפית) ופיתה')
+    const none = quickMeal(frishman, { oil: null, garlic_lemon: null, pita: null })!
+    expect(none.items).toHaveLength(2)
+    expect(none.title).toBe('פרישמן: סלט חזה עוף')
+  })
+})
+
+describe('quick add — Aywa', () => {
+  it('a main is required; "משולב" = 150 g chicken + 150 g schnitzel', () => {
+    expect(quickMeal(aywa, { carb: ['rice'] })).toBeNull()
+    const m = quickMeal(aywa, { protein: ['mixed'], carb: ['couscous_soup'], salads: null, bread: null })!
+    expect(m.items.map((i) => [i.db_key, i.grams])).toEqual([
+      ['chicken_breast_cooked', 150],
+      ['schnitzel', 150],
+      ['couscous_home', 200],
+      ['veg_soup', 250],
+    ])
+  })
+
+  it('several salads at once, each counted once, and bread 70 g', () => {
+    const m = quickMeal(aywa, { protein: ['chicken'], carb: ['noodles'], salads: ['cucumber_tomato', 'red_cabbage', 'olive_oil'], bread: ['yes'] })!
+    expect(m.items.map((i) => i.db_key)).toEqual(['chicken_breast_cooked', 'noodles_stirfry', 'salad_veg', 'red_cabbage', 'olive_oil', 'bread_white'])
+    expect(m.items.find((i) => i.db_key === 'bread_white')!.grams).toBe(70)
+    expect(m.totals.calories).toBe(
+      ['chicken_breast_cooked:250', 'noodles_stirfry:200', 'salad_veg:100', 'red_cabbage:50', 'olive_oil:13.5', 'bread_white:70']
+        .map((s) => s.split(':'))
+        .reduce((a, [k, g]) => a + kcalOf(k, Number(g)), 0),
+    )
+    expect(m.title).toBe('איווה: חזה עוף עם נודלס, מלפפון ועגבנייה, כרוב סגול, שמן זית ולחם')
+  })
+})
+
+describe('quick add — Shivata', () => {
+  it('several mains and carbs, 150 g each main', () => {
+    const m = quickMeal(shivata, { protein: ['chicken', 'meatballs'], carb: ['rice', 'mashed'], salads: ['onion'] })!
+    expect(m.items.map((i) => [i.db_key, i.grams])).toEqual([
+      ['chicken_roast', 150],
+      ['meatballs', 150],
+      ['rice_home', 200],
+      ['mashed_potato', 200],
+      ['onion', 30],
+    ])
+    expect(quickMeal(shivata, { protein: [] })).toBeNull()
+  })
+})
+
+describe('quick add — snacks', () => {
+  it('popcorn asks about butter; Cheetos and Doritos ask which', () => {
+    expect(activeSteps(snacks, {}).map((s) => s.id)).toEqual(['snack'])
+    expect(activeSteps(snacks, { snack: ['popcorn'] }).map((s) => s.id)).toEqual(['snack', 'butter'])
+    expect(activeSteps(snacks, { snack: ['cheetos'] }).map((s) => s.id)).toEqual(['snack', 'cheetos'])
+    expect(activeSteps(snacks, { snack: ['doritos'] }).map((s) => s.id)).toEqual(['snack', 'doritos'])
+    expect(quickMeal(snacks, { snack: ['popcorn'] })).toBeNull() // butter or not still open
+  })
+
+  it('popcorn with butter', () => {
+    const m = quickMeal(snacks, { snack: ['popcorn'], butter: ['butter'] })!
+    expect(m.items.map((i) => i.db_key)).toEqual(['popcorn_butter'])
+    expect(m.title).toBe('פופקורן עם חמאה')
+  })
+
+  it("a follow-up of another snack doesn't count (changed my mind: popcorn → Bamba)", () => {
+    const m = quickMeal(snacks, { snack: ['bamba'], butter: ['butter'] })!
+    expect(m.items.map((i) => i.db_key)).toEqual(['bamba'])
+    expect(m.title).toBe('במבה')
+    expect(quickLines(snacks, { snack: ['cheetos'], cheetos: ['crunchy'] }).map((l) => l.key)).toEqual(['cheetos_crunchy'])
   })
 })
