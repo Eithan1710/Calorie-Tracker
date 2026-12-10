@@ -262,10 +262,11 @@ test.describe('daily logging', () => {
     await flow.getByRole('button', { name: /משולב/ }).click()
     await flow.getByRole('button', { name: /^נודלס/ }).click()
     // several salads, then "המשך"
-    await flow.getByRole('button', { name: /מלפפון ועגבנייה/ }).click()
-    await flow.getByRole('button', { name: /כרוב סגול/ }).click()
-    await expect(flow.getByRole('button', { name: /כרוב סגול/ })).toHaveAttribute('aria-pressed', 'true')
-    await flow.getByRole('button', { name: 'המשך' }).click()
+    const salads = flow.getByRole('region', { name: /אילו סלטים/ })
+    await salads.getByRole('button', { name: /מלפפון ועגבנייה/ }).click()
+    await salads.getByRole('button', { name: /כרוב סגול/ }).click()
+    await expect(salads.getByRole('button', { name: /כרוב סגול/ })).toHaveAttribute('aria-pressed', 'true')
+    await salads.getByRole('button', { name: 'המשך' }).click()
     await flow.getByRole('button', { name: 'בלי לחם' }).click()
     // chicken 150 + schnitzel 150 + noodles + 2 salads
     await expect(flow.getByTestId('quick-item')).toHaveCount(5)
