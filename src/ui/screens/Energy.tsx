@@ -134,7 +134,7 @@ export function EnergyCard({ s, isToday }: { s: DaySummary; isToday: boolean }) 
         רמת ביטחון: <span className={e.confidence === 'low' ? 'font-semibold text-warn' : 'font-medium text-ink-2'}>{CONFIDENCE_LABEL[e.confidence]}</span> (±{fmt(e.uncertainty)} {KCAL} ליום)
       </p>
 
-      <button type="button" onClick={() => setWhy((v) => !v)} className="mt-1 flex min-h-9 items-center gap-1 text-sm text-ink-3" aria-expanded={why}>
+      <button type="button" onClick={() => setWhy((v) => !v)} className="mt-1 flex min-h-11 items-center gap-1 text-sm text-ink-3" aria-expanded={why}>
         מה המספרים אומרים
         <ChevronDown className={`size-4 transition-transform ${why ? 'rotate-180' : ''}`} aria-hidden />
       </button>

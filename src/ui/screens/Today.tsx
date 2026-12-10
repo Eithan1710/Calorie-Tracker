@@ -320,7 +320,7 @@ export function EntryThumb({ entry, size = 'size-11' }: { entry: FoodEntry; size
 function FoodLog({ date, food, total, onAdd, onQuick, onOpen }: { date: string; food: FoodEntry[]; total: number; onAdd: () => void; onQuick: (category: string) => void; onOpen: (id: string) => void }) {
   const groups = MEALS.map((m) => ({ ...m, entries: food.filter((f) => f.meal === m.id) })).filter((g) => g.entries.length)
   return (
-    <section aria-label="מה אכלתי" className="card animate-rise p-2 sm:p-3" style={{ animationDelay: '120ms' }}>
+    <section aria-label="מה אכלתי" className="card animate-rise min-w-0 p-2 sm:p-3" style={{ animationDelay: '120ms' }}>
       <div className="flex items-center justify-between px-3 pt-3 pb-2">
         <h2 className="text-lg font-semibold">מה אכלתי</h2>
         {food.length > 0 && (
