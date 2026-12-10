@@ -214,8 +214,39 @@ test.describe('daily logging', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'אישור' }).click()
     await expect(hero(page)).toContainText('116')
     await page.getByRole('button', { name: 'הוסף אוכל' }).first().click()
-    await page.getByRole('dialog').getByRole('button', { name: /יוגורט חלבון/ }).click()
+    await page.getByRole('dialog').getByTestId('recents').getByRole('button', { name: /יוגורט חלבון/ }).click()
     await expect(hero(page)).toContainText('232')
+  })
+
+  test('quick add: protein yogurt step by step, live totals, amounts, logged as one meal', async ({ page }, info) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'הוסף אוכל' }).first().click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByTestId('quick-add').getByRole('button', { name: /יוגורט חלבון/ }).click()
+    const flow = dialog.getByTestId('quick-flow')
+    await expect(dialog.getByTestId('quick-add-button')).toBeDisabled()
+    // 1 yogurt → 2 carb → 3 sweetener (none) → 4 chocolate → summary, one tap each
+    await flow.getByRole('button', { name: /GO פאי תפוחים/ }).click()
+    await expect(flow.getByTestId('quick-kcal')).toHaveText('142')
+    await flow.getByRole('button', { name: /גרנולה חלבון/ }).click()
+    await expect(flow.getByTestId('quick-kcal')).toHaveText('275')
+    await flow.getByRole('button', { name: 'בלי ממתיק' }).click()
+    await flow.getByRole('button', { name: /שוקולד מריר/ }).click()
+    await expect(flow.getByTestId('quick-kcal')).toHaveText('335')
+    await expect(flow.getByTestId('quick-item')).toHaveCount(3)
+    await expect(flow.getByTestId('quick-totals')).toContainText('סיבים')
+    // more granola: +10 g
+    await flow.getByRole('button', { name: 'יותר גרנולה חלבון' }).click()
+    await expect(flow.getByTestId('quick-kcal')).toHaveText('379')
+    // back to step 2 and change it to none
+    await flow.getByRole('list', { name: 'השלבים' }).getByRole('button').nth(1).click()
+    await flow.getByRole('button', { name: 'בלי תוספת' }).click()
+    await expect(flow.getByTestId('quick-kcal')).toHaveText('202')
+    await page.screenshot({ path: shot('quick-add', info.project.name) })
+    await dialog.getByTestId('quick-add-button').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(hero(page)).toContainText('202')
+    await expect(page.getByRole('region', { name: 'מה אכלתי' })).toContainText('יוגורט חלבון GO פאי תפוחים עם שוקולד מריר')
   })
 
   test('favourite meal: star it once, then one tap on the Today screen logs it again', async ({ page }, info) => {
