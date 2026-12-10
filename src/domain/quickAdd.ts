@@ -137,6 +137,13 @@ export const QUICK_CATEGORIES: QuickCategory[] = [
       { id: 'oil', title: 'שמן זית?', optional: true, none: 'בלי שמן', choices: yes('שמן זית (כף)', 'olive_oil', 13.5, 4.5) },
       { id: 'garlic_lemon', title: 'כפית שום לימון?', optional: true, none: 'בלי שום לימון', choices: yes('שום לימון (כפית)', 'garlic_lemon', 5, 5) },
       { id: 'pita', title: 'עם פיתה?', optional: true, none: 'בלי פיתה', choices: yes('פיתה', 'pita', 100, 25) },
+      {
+        id: 'zaatar',
+        title: 'גם פיתה זעתר בשמן זית בצד?',
+        optional: true,
+        none: 'בלי פיתה זעתר',
+        choices: yes('פיתה זעתר בצד', 'zaatar_pita', 30, 10),
+      },
     ],
   },
   {
@@ -217,6 +224,7 @@ export const QUICK_CATEGORIES: QuickCategory[] = [
         ],
       },
       SALADS,
+      { id: 'drink', title: 'לקחת פטל מוגז?', optional: true, none: 'בלי שתייה', choices: yes('פטל מוגז', 'raspberry_soda', 330, 50) },
     ],
   },
   {

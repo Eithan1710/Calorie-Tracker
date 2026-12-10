@@ -56,6 +56,9 @@ FOODS = [
       {'slice': 20, 'unit': 20, 'serving': 40}, alt=['moh:1940']),
     E('pita', 'פיתה', 'Pita, white (Israeli)', '🫓', ['פיתה', 'פיתות', 'פיתה לבנה'], 'as_sold', 'moh:1946', {'unit': 100, 'serving': 100},
       alt=['moh:1955', 'fdc:174915'], note='פיתה ישראלית (משרד הבריאות) קלה יותר מהערך האמריקאי 275 קק״ל'),
+    # a small side pita brushed with olive oil and za'atar: 4 parts pita to 1 part of the MoH za'atar-in-oil
+    E('zaatar_pita', 'פיתה זעתר בשמן זית', "Pita with za'atar and olive oil", '🫓', ['פיתה זעתר', 'פיתה עם זעתר', 'פיתה זעתר ושמן זית'], 'as_sold',
+      R([('moh:1946', 24), ('moh:10116', 6)], 'פיתה עם שמן זית וזעתר (4:1)'), {'unit': 30, 'serving': 30}),
     E('pita_whole', 'פיתה מלאה', 'Pita, whole wheat', '🫓', ['פיתה מלאה', 'פיתות מלאות', 'פיתה מקמח מלא'], 'as_sold', 'moh:8588', {'unit': 100, 'serving': 100},
       alt=['moh:8887']),
     E('laffa', 'לאפה', 'Laffa (Iraqi flatbread)', '🫓', ['לאפה', 'לאפות', 'לפה', 'אשטנור', 'טאבון'], 'as_sold', 'off:7290016475067', {'unit': 130, 'serving': 130},
@@ -196,7 +199,7 @@ FOODS = [
     E('kebab', 'קבב בקר', 'Kebab, beef (grilled, no added fat)', '🍢', ['קבב', 'קבבים', 'קבב בשר', 'קבב בקר'], 'cooked', 'moh:667',
       {'unit': 55, 'serving': 165}, alt=['moh:661'], note='קבב מסעדה עשוי לכלול שומן כבש — אפשר לבחור מוצר ספציפי בחיפוש'),
     # home-style restaurant mains (the owner's "שבעתה" / "איווה" meals)
-    E('chicken_roast', 'עוף צלוי (שוק וירך, עם עור)', 'Roast chicken leg quarter, with skin', '🍗', ['עוף צלוי', 'רבע עוף', 'עוף בתנור'], 'cooked', 'moh:837',
+    E('chicken_roast', 'עוף צלוי (שוק וירך, עם עור)', 'Roast chicken leg quarter, with skin', '🍗', ['עוף צלוי', 'רבע עוף'], 'cooked', 'moh:837',
       {'unit': 150, 'serving': 150}),
     E('beef_stew', 'בשר בקר מבושל (גולאש)', 'Beef goulash, cooked, meat only', '🥩', ['גולאש', 'בשר בקר מבושל', 'תבשיל בקר'], 'cooked', 'moh:627',
       {'serving': 150}),
@@ -451,6 +454,9 @@ FOODS = [
       R([('moh:15', 200), ('fdc:171891', 40)], '200 מ״ל חלב 3% + אספרסו'), {'cup': 240, 'unit': 240, 'serving': 240}, includes=['milk_3']),
     E('black_coffee', 'קפה שחור / אספרסו', 'Black coffee / espresso', '☕', ['קפה שחור', 'אספרסו', 'נס קפה בלי חלב', 'קפה בלי חלב'], 'as_sold', 'fdc:171890',
       {'cup': 240, 'serving': 60}, alt=['fdc:171891'], note='קפה מחולט (≈1 קק״ל ל-100 מ״ל); אספרסו כמעט זהה בכמויות של כוס'),
+    # raspberry syrup with soda water, 1:6 as the bottle says
+    E('raspberry_soda', 'פטל מוגז', 'Raspberry syrup with soda water', '🥤', ['פטל מוגז', 'סודה פטל', 'סודה עם פטל', 'פטל עם סודה'], 'as_sold',
+      R([('moh:4538', 1), ('moh:4842', 6)], 'סירופ פטל + מי סודה, 1:6'), {'cup': 250, 'can': 330, 'serving': 330}),
     E('cola', 'קולה', 'Cola / sweetened soft drink', '🥤', ['קולה', 'קוקה קולה', 'ספרייט', 'פאנטה', 'משקה מוגז', 'שתייה מתוקה', 'פפסי'], 'as_sold', 'moh:4843',
       {'can': 330, 'cup': 240, 'serving': 330}),
     E('cola_zero', 'קולה זירו / דיאט', 'Diet / zero cola', '🥤', ['קולה זירו', 'קולה דיאט', 'זירו', 'דיאט קולה', 'פפסי מקס'], 'as_sold', 'moh:4844',

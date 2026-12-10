@@ -5,7 +5,7 @@ kcal: old value → new value from the referenced record. "alt" = other records 
 (⚠️ = differs by more than 15 %, see the note in the spec). Carbohydrates are *available* carbs
 (without fibre), as on Israeli labels; USDA totals were converted by subtracting fibre.
 
-Entries: 226 (previous table: ?).
+Entries: 228 (previous table: ?).
 
 | key | שם | kcal לפני | kcal עכשיו | שינוי | אימות | מקור | השוואה | דגלים |
 |---|---|---|---|---|---|---|---|---|
@@ -20,6 +20,7 @@ Entries: 226 (previous table: ?).
 | `bread_whole` | לחם מלא | חדש | 246 |  | label | `moh:2005` לחם דגנים, ברמן | `fdc:172688` 252 (+2%) |  |
 | `bread_light` | לחם קל | חדש | 215 |  | label | `moh:2016` לחם קל, מחיטה מלאה, אנגל, עינת, לחם חי, דוידוביץ | `moh:1940` 190 (-12%) |  |
 | `pita` | פיתה | חדש | 227 |  | label | `moh:1946` פיתה, פיתה ביס (50 ג'), אנג'ל, עינת, שמש | `moh:1955` 242 (+7%), `fdc:174915` 275 (+21%) ⚠️ |  |
+| `zaatar_pita` | פיתה זעתר בשמן זית | חדש | 331 |  | recipe | מתכון: פיתה עם שמן זית וזעתר (4:1) (`moh:1946` + `moh:10116`) |  |  |
 | `pita_whole` | פיתה מלאה | חדש | 220 |  | label | `moh:8588` פיתה כפרית מקמח מלא, תנעמי | `moh:8887` 189 (-14%) |  |
 | `laffa` | לאפה | חדש | 244 |  | label | `off:7290016475067` לאפה |  |  |
 | `tortilla` | טורטיה | חדש | 301 |  | official | `moh:9729` טורטיה, קמח לבן | `fdc:175037` 306 (+2%) |  |
@@ -229,6 +230,7 @@ Entries: 226 (previous table: ?).
 | `sufganiya` | סופגנייה | חדש | 376 |  | label | `moh:2451` סופגניה מבצק שמרים,עם ריבה, מטוגנת, בונז'ור |  |  |
 | `cafe_hafuch` | קפה הפוך | חדש | 52 |  | recipe | מתכון: 200 מ״ל חלב 3% + אספרסו (`moh:15` + `fdc:171891`) |  |  |
 | `black_coffee` | קפה שחור / אספרסו | חדש | 1 |  | official | `fdc:171890` Beverages, coffee, brewed, prepared with tap water | `fdc:171891` 9 (+800%) ⚠️ |  |
+| `raspberry_soda` | פטל מוגז | חדש | 44 |  | recipe | מתכון: סירופ פטל + מי סודה, 1:6 (`moh:4538` + `moh:4842`) |  |  |
 | `cola` | קולה | חדש | 37 |  | official | `moh:4843` משקה קל, קולה, כולל פפסי קולה, RC קולה, קוקה קולה |  |  |
 | `cola_zero` | קולה זירו / דיאט | חדש | 2 |  | official | `moh:4844` משקה קל, קולה, ללא סוכר, דיאט |  |  |
 | `orange_juice` | מיץ תפוזים | חדש | 45 |  | official | `moh:3148` מיץ תפוזים, סחוט טרי |  |  |
