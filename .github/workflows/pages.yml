@@ -53,3 +53,24 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # The live site really serves this build (its bundle carries the commit), not a cached old one.
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Live site serves this commit
+        run: |
+          base="https://eithan1710.github.io/${{ github.event.repository.name }}/"
+          for try in $(seq 1 20); do
+            html=$(curl -fsSL -H 'Cache-Control: no-cache' "${base}?v=${GITHUB_SHA}" || true)
+            for f in $(grep -o 'assets/[^"]*\.js' <<<"$html" | sort -u); do
+              if curl -fsSL "${base}${f}" | grep -q "$GITHUB_SHA"; then
+                echo "::notice title=live::${base} serves ${GITHUB_SHA} (${f})"
+                exit 0
+              fi
+            done
+            sleep 15
+          done
+          echo "::error title=live::${base} does not serve ${GITHUB_SHA} after 5 minutes"
+          exit 1
