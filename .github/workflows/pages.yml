@@ -54,7 +54,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # The live site really serves this build (its bundle carries the commit), not a cached old one.
+  # The live site really serves this build (one of its scripts carries the commit), not an old one.
   verify:
     needs: deploy
     runs-on: ubuntu-latest
@@ -63,14 +63,18 @@ jobs:
         run: |
           base="https://eithan1710.github.io/${{ github.event.repository.name }}/"
           for try in $(seq 1 20); do
-            html=$(curl -fsSL -H 'Cache-Control: no-cache' "${base}?v=${GITHUB_SHA}" || true)
-            for f in $(grep -o 'assets/[^"]*\.js' <<<"$html" | sort -u); do
+            # every script of the build: the page's own and the service worker's precache list
+            files=$( { curl -fsSL -H 'Cache-Control: no-cache' "${base}?v=${GITHUB_SHA}"; curl -fsSL "${base}sw.js?v=${GITHUB_SHA}"; } 2>/dev/null \
+              | grep -oE 'assets/[A-Za-z0-9._-]+\.js' | sort -u)
+            for f in $files; do
               if curl -fsSL "${base}${f}" | grep -q "$GITHUB_SHA"; then
-                echo "::notice title=live::${base} serves ${GITHUB_SHA} (${f})"
+                echo "::notice title=live::${base} serves ${GITHUB_SHA} (${f}, $(wc -w <<<"$files") scripts)"
                 exit 0
               fi
             done
+            echo "try ${try}: $(wc -w <<<"$files") scripts, commit not found yet"
             sleep 15
           done
+          for f in $files; do echo "${f}: $(curl -fsSL "${base}${f}" | grep -oE '[0-9a-f]{40}' | sort -u | head -3 | tr '\n' ' ')"; done
           echo "::error title=live::${base} does not serve ${GITHUB_SHA} after 5 minutes"
           exit 1
