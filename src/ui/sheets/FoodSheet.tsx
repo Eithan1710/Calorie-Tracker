@@ -12,8 +12,10 @@ import { showToast } from '../toast'
 import { fmt, haptic, KCAL } from '../format'
 import { FavoriteDays, FavoritesBar, toggleFavoriteEntry, useFavorites } from '../Favorites'
 import { findFavorite } from '../../domain/favorites'
+import type { QuickCategory, QuickMeal } from '../../domain/quickAdd'
+import { QuickAddCards, QuickAddFlow } from '../QuickAdd'
 
-type Phase = 'input' | 'search' | 'analyzing' | 'review' | 'error'
+type Phase = 'input' | 'search' | 'quick' | 'analyzing' | 'review' | 'error'
 
 // Not needed to open the app or send a photo: loaded on demand, and preloaded the moment
 // an analysis starts so the result screen is ready before the answer arrives.
@@ -132,6 +134,8 @@ export interface PlannedFood {
 export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, onPlan }: { open: boolean; onClose: () => void; date: string; initialPhoto: File | null; initialMeal?: Meal; onPlan?: (food: PlannedFood, meal: Meal) => void }) {
   const planning = Boolean(onPlan)
   const [phase, setPhase] = useState<Phase>('input')
+  const [quickCat, setQuickCat] = useState<QuickCategory | null>(null)
+  const [quickMeal, setQuickMeal] = useState<QuickMeal | null>(null)
   const [text, setText] = useState('')
   const [meal, setMeal] = useState<Meal>(initialMeal ?? mealForTime())
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
@@ -322,8 +326,25 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, o
 
   const canCalculate = Boolean(text.trim() || photo) && !photoBusy
 
+  /** "הכנסה מהירה": the meal goes in exactly like a meal added again from the recent ones */
+  function addQuick() {
+    if (!quickMeal) return
+    const now = new Date().toISOString()
+    quickAdd({ id: newId(), date, meal, ...quickMeal, status: 'ok', created_at: now, updated_at: now, dirty: true, deleted: false })
+  }
+
   const footer =
-    phase === 'review' ? (
+    phase === 'quick' ? (
+      <div className="flex gap-2">
+        <PrimaryButton className="flex-1" onClick={addQuick} disabled={!quickMeal} data-testid="quick-add-button">
+          {planning ? 'הוסף לתכנון' : 'הוסף לארוחה'}
+          {quickMeal && <span className="num font-normal opacity-80">· {fmt(quickMeal.totals.calories)}</span>}
+        </PrimaryButton>
+        <GhostButton onClick={() => setPhase('input')} aria-label="חזרה" className="min-h-14">
+          חזרה
+        </GhostButton>
+      </div>
+    ) : phase === 'review' ? (
       <div className="flex gap-2">
         <PrimaryButton className="flex-1" onClick={() => void confirm()} disabled={!analysis?.items.length}>
           {planning ? 'הוסף לתכנון' : 'אישור'}
@@ -350,7 +371,7 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, o
     ) : null
 
   return (
-    <Sheet open={open} onClose={onClose} title={phase === 'review' ? 'זה נראה נכון?' : phase === 'search' ? 'חיפוש במאגר' : planning ? 'מה מתכננים לאכול?' : 'מה אכלת?'} footer={footer}>
+    <Sheet open={open} onClose={onClose} title={phase === 'review' ? 'זה נראה נכון?' : phase === 'search' ? 'חיפוש במאגר' : phase === 'quick' ? `הכנסה מהירה · ${quickCat?.title ?? ''}` : planning ? 'מה מתכננים לאכול?' : 'מה אכלת?'} footer={footer}>
       <PhotoInput inputRef={fileRef} onFile={(f) => void onPickPhoto(f)} testId="food-photo-input" />
       <div className="flex flex-col gap-4 pt-1">
         <MealPicker value={meal} onChange={setMeal} />
@@ -375,6 +396,8 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, o
           />
           </Suspense>
         )}
+
+        {phase === 'quick' && quickCat && <QuickAddFlow key={quickCat.id} category={quickCat} onMeal={setQuickMeal} />}
 
         {phase === 'input' && (
           <>
@@ -418,6 +441,15 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, o
               </button>
             )}
             {!photo && (
+              <QuickAddCards
+                onOpen={(c) => {
+                  setQuickCat(c)
+                  setQuickMeal(null)
+                  setPhase('quick')
+                }}
+              />
+            )}
+            {!photo && (
               <FavoritesBar
                 date={date}
                 meal={meal}
@@ -426,7 +458,7 @@ export function AddFoodSheet({ open, onClose, date, initialPhoto, initialMeal, o
               />
             )}
             {recents.length > 0 && !photo && (
-              <div>
+              <div data-testid="recents">
                 <p className="mb-2 text-sm font-medium text-ink-3">שוב אותו דבר? נגיעה אחת</p>
                 <div className="flex flex-wrap gap-2">
                   {recents.map((r) => (

@@ -5,7 +5,7 @@ kcal: old value → new value from the referenced record. "alt" = other records 
 (⚠️ = differs by more than 15 %, see the note in the spec). Carbohydrates are *available* carbs
 (without fibre), as on Israeli labels; USDA totals were converted by subtracting fibre.
 
-Entries: 208 (previous table: ?).
+Entries: 212 (previous table: ?).
 
 | key | שם | kcal לפני | kcal עכשיו | שינוי | אימות | מקור | השוואה | דגלים |
 |---|---|---|---|---|---|---|---|---|
@@ -62,7 +62,9 @@ Entries: 208 (previous table: ?).
 | `yogurt_plain` | יוגורט 3% | חדש | 65 |  | label | `moh:62` יוגורט 3% שומן תנובה | `off:7290000057149` 64 (-2%), `moh:41` 65 (+0%) |  |
 | `yogurt_greek` | יוגורט יווני | חדש | 73 |  | official | `fdc:170903` Yogurt, Greek, plain, lowfat | `off:7290107936309` 102 (+39%) ⚠️, `off:7290116936383` 108 (+48%) ⚠️ |  |
 | `protein_yogurt` | יוגורט חלבון (דנונה PRO) | חדש | 58 |  | label | `off:7290112336712` Pro yogurt | `off:7290110566975` 65 (+12%), `off:7290112330352` 65 (+12%) |  |
-| `yoplait_go` | יוגורט GO (יופלה) | חדש | 68 |  | label | `off:7290116936581` יוגורט חלבון בטעם טבעי | `off:7290110328627` 55 (-19%) ⚠️ |  |
+| `yoplait_go` | יוגורט חלבון GO טבעי (יופלה) | חדש | 72 |  | label | תווית: יופלה GO טבעי 2% — לפי התווית, לגביע של 200 ג׳ | `off:7290110328627` 55 (-24%) ⚠️ |  |
+| `yoplait_go_cherry` | יוגורט חלבון GO דובדבן (יופלה) | חדש | 63 |  | label | תווית: יופלה GO דובדבן — לפי התווית, לגביע של 200 ג׳ |  |  |
+| `yoplait_go_apple_pie` | יוגורט חלבון GO פאי תפוחים (יופלה) | חדש | 71 |  | label | `off:7290116936215` Protein Yoghurt Apple Pie Flavour |  |  |
 | `milk_3` | חלב 3% | חדש | 60 |  | label | `moh:15` חלב 3% שומן, תנובה, טרה, הרדוף, יטבתה | `off:7290004131074` 60 (+0%) |  |
 | `milk_1` | חלב 1% | חדש | 43 |  | label | `moh:25` חלב 1% שומן, תנובה, טרה, הרדוף, יטבתה |  |  |
 | `chocolate_milk` | שוקו | חדש | 50 |  | label | `moh:158` משקה חלב, שוקו 2% שומן, תנובה | `off:7290116936130` 58 (+16%) ⚠️, `moh:8951` 76 (+52%) ⚠️, `moh:149` 53 (+6%) |  |
@@ -113,6 +115,7 @@ Entries: 208 (previous table: ?).
 | `oats` | שיבולת שועל (יבשה) | חדש | 379 |  | official | `fdc:173904` Cereals, oats, regular and quick, not fortified, dry |  |  |
 | `oatmeal` | דייסת שיבולת שועל (מבושלת במים) | חדש | 61 |  | official | `moh:2710` שיבולת שועל, מבושל, רגיל, לא מועשר, ללא תוספת שומן בבישול, עם מלח |  |  |
 | `granola` | גרנולה | חדש | 489 |  | official | `fdc:171646` Cereals ready-to-eat, granola, homemade |  |  |
+| `protein_granola` | גרנולה חלבון PRO קשיו וחמוציות (רפאל׳ס) | חדש | 442 |  | label | תווית: גרנולה PRO קשיו וחמוציות, רפאל׳ס — לפי היצרן, ל-100 ג׳ |  |  |
 | `cornflakes` | קורנפלקס | חדש | 363 |  | label | `moh:2826` דגני בוקר, קורנפלקס, תלמה |  |  |
 | `potato_boiled` | תפוח אדמה (מבושל) | חדש | 85 |  | official | `moh:3459` תפוחי אדמה, מבושלים, ללא קליפה, עם מלח, ללא תוספת שומן |  |  |
 | `potato_roasted` | תפוחי אדמה אפויים בשמן | חדש | 144 |  | recipe | `moh:3467` תפוחי אדמה, אפויים, ללא קליפה, עם שמן זית |  |  |
@@ -148,6 +151,7 @@ Entries: 208 (previous table: ?).
 | `honey` | דבש | חדש | 304 |  | official | `moh:4544` דבש |  |  |
 | `silan` | סילאן | חדש | 316 |  | label | `moh:4547` סירופ תמרים, סילאן |  |  |
 | `sugar` | סוכר | חדש | 387 |  | official | `moh:4500` סוכר, לבן, רגיל או קוביות |  |  |
+| `maple_syrup` | סירופ מייפל | חדש | 260 |  | official | `moh:4528` סירופ מייפל, 100% מייפל, כולל קרם מייפל |  |  |
 | `jam` | ריבה | חדש | 278 |  | official | `moh:4577` ריבה, כל הטעמים |  |  |
 | `halva` | חלבה | חדש | 522 |  | official | `moh:4711` חלבה פשוטה |  |  |
 | `almonds` | שקדים | חדש | 579 |  | official | `moh:1815` שקדים לא קלויים, ללא מלח |  |  |

@@ -73,10 +73,10 @@ describe('analyzeFood pipeline', () => {
     expect(it0.confidence).toBeGreaterThanOrEqual(0.95)
     // not read from a label → the table entry as before
     const t = await analyzeFood({ mode: 'analyze', text: '', image: img }, { env: noEnv(), providers: [fake('a', go(false))] })
-    expect(t.ok && t.analysis.items[0].calories).toBe(136)
+    expect(t.ok && t.analysis.items[0].calories).toBe(144) // the table: the owner's plain GO label, 72 kcal × 2
     // a misread label (numbers that don't add up) falls back to the table
     const bad = await analyzeFood({ mode: 'analyze', text: '', image: img }, { env: noEnv(), providers: [fake('a', go(true, { kcal: 300, protein_g: 10, fat_g: 1.5, carbs_g: 4.4 }))] })
-    expect(bad.ok && bad.analysis.items[0].calories).toBe(136)
+    expect(bad.ok && bad.analysis.items[0].calories).toBe(144) // the table: the owner's plain GO label, 72 kcal × 2
   })
 
   it('falls back to the next provider on invalid JSON', async () => {
