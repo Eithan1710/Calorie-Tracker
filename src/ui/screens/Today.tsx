@@ -13,9 +13,12 @@ import { InstallApp } from '../InstallApp'
 import { EnergyCard, StepsCard, WorkoutsCard } from './Energy'
 import { OfficeDay } from './OfficeDay'
 import { FavoritesBar } from '../Favorites'
+import { QuickAddCards } from '../QuickAdd'
 
 export interface TodayActions {
   onAddFood: () => void
+  /** a quick-add category ("הכנסה מהירה") — opens the add sheet in it */
+  onQuickAdd: (category: string) => void
   onOpenEntry: (id: string) => void
   onExercise: () => void
   onSteps: () => void
@@ -101,7 +104,7 @@ export function Today({ date, actions, reminder }: { date: string; actions: Toda
             />
           </div>
         </div>
-        <FoodLog date={date} food={food} total={summary.eaten} onAdd={actions.onAddFood} onOpen={actions.onOpenEntry} />
+        <FoodLog date={date} food={food} total={summary.eaten} onAdd={actions.onAddFood} onQuick={actions.onQuickAdd} onOpen={actions.onOpenEntry} />
       </div>
     </div>
   )
@@ -314,7 +317,7 @@ export function EntryThumb({ entry, size = 'size-11' }: { entry: FoodEntry; size
   )
 }
 
-function FoodLog({ date, food, total, onAdd, onOpen }: { date: string; food: FoodEntry[]; total: number; onAdd: () => void; onOpen: (id: string) => void }) {
+function FoodLog({ date, food, total, onAdd, onQuick, onOpen }: { date: string; food: FoodEntry[]; total: number; onAdd: () => void; onQuick: (category: string) => void; onOpen: (id: string) => void }) {
   const groups = MEALS.map((m) => ({ ...m, entries: food.filter((f) => f.meal === m.id) })).filter((g) => g.entries.length)
   return (
     <section aria-label="מה אכלתי" className="card animate-rise p-2 sm:p-3" style={{ animationDelay: '120ms' }}>
@@ -327,6 +330,7 @@ function FoodLog({ date, food, total, onAdd, onOpen }: { date: string; food: Foo
         )}
       </div>
       <FavoritesBar date={date} className="px-3 pb-2" />
+      <QuickAddCards chips onOpen={(c) => onQuick(c.id)} className="px-3 pb-2" />
 
       {groups.length === 0 ? (
         <div className="px-3 pt-2 pb-4 text-center">
