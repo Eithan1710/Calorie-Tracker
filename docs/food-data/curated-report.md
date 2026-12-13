@@ -5,7 +5,7 @@ kcal: old value → new value from the referenced record. "alt" = other records 
 (⚠️ = differs by more than 15 %, see the note in the spec). Carbohydrates are *available* carbs
 (without fibre), as on Israeli labels; USDA totals were converted by subtracting fibre.
 
-Entries: 228 (previous table: ?).
+Entries: 229 (previous table: ?).
 
 | key | שם | kcal לפני | kcal עכשיו | שינוי | אימות | מקור | השוואה | דגלים |
 |---|---|---|---|---|---|---|---|---|
@@ -25,7 +25,8 @@ Entries: 228 (previous table: ?).
 | `laffa` | לאפה | חדש | 244 |  | label | `off:7290016475067` לאפה |  |  |
 | `tortilla` | טורטיה | חדש | 301 |  | official | `moh:9729` טורטיה, קמח לבן | `fdc:175037` 306 (+2%) |  |
 | `roll` | לחמנייה | חדש | 263 |  | label | `moh:1970` לחמניה להמבורגר, עם שומשום, ודש,אנגל,עינת,דוידוביץ |  |  |
-| `baguette` | באגט / ג׳בטה | חדש | 241 |  | label | `moh:1923` לחם ג'בטה או פוקצ'ה, אנג'ל, דוידוביץ |  |  |
+| `baguette` | באגט | חדש | 269 |  | label | `moh:1932` לחם בגט, בונז'ור |  |  |
+| `ciabatta` | ג'בטה | חדש | 241 |  | label | `moh:1923` לחם ג'בטה או פוקצ'ה, אנג'ל, דוידוביץ |  |  |
 | `challah` | חלה | חדש | 253 |  | label | `moh:1958` חלה, ברמן, ודש, אנג'ל, טוב טעם, אילת |  |  |
 | `bagel` | בייגל | חדש | 220 |  | label | `moh:1980` בייגל, אנג'ל |  |  |
 | `croissant` | קרואסון חמאה | חדש | 406 |  | official | `fdc:174987` Croissants, butter | `moh:1977` 514 (+27%) ⚠️, `moh:1976` 421 (+4%) |  |
@@ -78,7 +79,7 @@ Entries: 228 (previous table: ?).
 | `chicken_thigh_cooked` | פרגית (צלויה) | חדש | 179 |  | official | `fdc:172388` Chicken, broilers or fryers, thigh, meat only, cooked, roasted |  |  |
 | `chicken_drumstick` | שוקיים / כרעיים בגריל | חדש | 158 |  | label | `moh:866` בשר עוף, שוקיים בגריל, עוף ועוד, עוף העמק |  |  |
 | `turkey_breast_cooked` | חזה הודו מבושל | חדש | 108 |  | label | `moh:944` בשר הודו, חזה, לבן, מבושל |  |  |
-| `schnitzel` | שניצל עוף | חדש | 270 |  | recipe | `moh:818` שניצל חזה עוף מטוגן בשמן קנולה | `moh:815` 263 (-3%) |  |
+| `schnitzel` | שניצל עוף | חדש | 273 |  | recipe | `moh:817` שניצל חזה עוף מטוגן בשמן חמניות | `moh:818` 270 (-1%), `moh:815` 263 (-4%) |  |
 | `schnitzel_no_oil` | שניצל אפוי / באייר פרייר | חדש | 222 |  | recipe | `moh:9755` שניצל חזה עוף, אפוי |  |  |
 | `schnitzel_frozen` | שניצלונים / נאגטס | חדש | 211 |  | label | `moh:932` שניצל עוף, טבעות עוף, שניצלונים, נאגטס, עוף טוב |  |  |
 | `shawarma` | שווארמה (הודו) | חדש | 154 |  | recipe | `moh:982` שווארמה ביתית, מבשר הודו כהה, ללא תוספת שמן בבישול | `moh:998` 141 (-8%), `moh:8505` 130 (-16%) ⚠️ |  |
