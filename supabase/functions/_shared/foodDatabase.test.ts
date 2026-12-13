@@ -250,7 +250,7 @@ describe('pipeline + food database', () => {
       ])],
     })
     expect(r.ok && r.analysis.items.map((i) => i.db_key)).toEqual(['schnitzel'])
-    expect(r.ok && r.analysis.totals.calories).toBe(394) // moh:818 270 × 1.46
+    expect(r.ok && r.analysis.totals.calories).toBe(399) // 146 g × 273 (moh:817)
   })
 
   it('a stated oil is kept and the dish switches to its no-oil record', async () => {

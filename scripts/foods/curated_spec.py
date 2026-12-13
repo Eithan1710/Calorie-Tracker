@@ -67,7 +67,9 @@ FOODS = [
     E('tortilla', 'טורטיה', 'Tortilla, wheat flour', '🫓', ['טורטיה', 'טורטיות', 'טורטייה', 'רפ', 'ראפ'], 'as_sold', 'moh:9729', {'unit': 40, 'serving': 40},
       alt=['fdc:175037']),
     E('roll', 'לחמנייה', 'Bread roll / bun', '🍞', ['לחמנייה', 'לחמניה', 'לחמניות', 'לחמניית המבורגר', 'באן'], 'as_sold', 'moh:1970', {'unit': 70, 'serving': 70}),
-    E('baguette', 'באגט / ג׳בטה', 'Baguette / ciabatta', '🥖', ['באגט', 'בגט', "ג'בטה", 'ציאבטה', 'בגט צרפתי'], 'as_sold', 'moh:1923', {'unit': 120, 'serving': 120}),
+    # a baguette is the MoH baguette label (Bonjour: 9 g protein / 100 g) — it used to be a ciabatta label (10.7)
+    E('baguette', 'באגט', 'Baguette', '🥖', ['באגט', 'בגט', 'בגט צרפתי', 'באגט צרפתי'], 'as_sold', 'moh:1932', {'unit': 120, 'serving': 120}),
+    E('ciabatta', "ג'בטה", 'Ciabatta / focaccia', '🥖', ["ג'בטה", 'ציאבטה', 'ג׳בטה', 'פוקצ׳ה', "פוקצ'ה"], 'as_sold', 'moh:1923', {'unit': 120, 'serving': 120}),
     E('challah', 'חלה', 'Challah', '🍞', ['חלה', 'חלות'], 'as_sold', 'moh:1958', {'slice': 40, 'unit': 40, 'serving': 80}),
     E('bagel', 'בייגל', 'Bagel', '🥯', ['בייגל', 'בייגלים', 'בייגל ירושלמי'], 'as_sold', 'moh:1980', {'unit': 100, 'serving': 100}),
     E('croissant', 'קרואסון חמאה', 'Croissant, butter', '🥐', ['קרואסון', 'קרואסונים', 'קרואסון חמאה'], 'as_sold', 'fdc:174987', {'unit': 65, 'serving': 65},
@@ -180,8 +182,10 @@ FOODS = [
     E('chicken_drumstick', 'שוקיים / כרעיים בגריל', 'Chicken drumstick, grilled', '🍗', ['שוק עוף', 'שוקיים', 'כרעיים', 'כרע עוף', 'עוף בתנור'], 'cooked', 'moh:866',
       {'unit': 90, 'serving': 180}),
     E('turkey_breast_cooked', 'חזה הודו מבושל', 'Turkey breast, cooked', '🦃', ['חזה הודו', 'הודו', 'סטייק הודו'], 'cooked', 'moh:944', {'unit': 150, 'serving': 150}),
-    E('schnitzel', 'שניצל עוף', 'Chicken schnitzel, breaded & fried', '🍗', ['שניצל', 'שניצלים', 'שניצל עוף'], 'cooked', 'moh:818',
-      {'unit': 146, 'serving': 146}, fat_added=True, no_oil='schnitzel_no_oil', alt=['moh:815']),
+    # MoH's fried breast schnitzel with the full coating (23.3 g protein / 100 g); the canola recipe
+    # (moh:818, 25.7) has less coating and over-counted protein for a restaurant / home schnitzel
+    E('schnitzel', 'שניצל עוף', 'Chicken schnitzel, breaded & fried', '🍗', ['שניצל', 'שניצלים', 'שניצל עוף'], 'cooked', 'moh:817',
+      {'unit': 146, 'serving': 146}, fat_added=True, no_oil='schnitzel_no_oil', alt=['moh:818', 'moh:815']),
     E('schnitzel_no_oil', 'שניצל אפוי / באייר פרייר', 'Chicken schnitzel, breaded, baked / air-fried', '🍗',
       ['שניצל אפוי', 'שניצל בתנור', 'שניצל באייר פרייר', 'שניצל אייר פרייר', 'שניצל בלי שמן', 'שניצל ללא שמן'], 'cooked', 'moh:9755',
       {'unit': 146, 'serving': 146}),
