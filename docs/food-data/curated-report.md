@@ -5,7 +5,7 @@ kcal: old value → new value from the referenced record. "alt" = other records 
 (⚠️ = differs by more than 15 %, see the note in the spec). Carbohydrates are *available* carbs
 (without fibre), as on Israeli labels; USDA totals were converted by subtracting fibre.
 
-Entries: 229 (previous table: ?).
+Entries: 236 (previous table: ?).
 
 | key | שם | kcal לפני | kcal עכשיו | שינוי | אימות | מקור | השוואה | דגלים |
 |---|---|---|---|---|---|---|---|---|
@@ -100,6 +100,13 @@ Entries: 229 (previous table: ?).
 | `salmon_cooked` | סלמון (אפוי) | חדש | 206 |  | official | `fdc:175168` Fish, salmon, Atlantic, farmed, cooked, dry heat | `moh:1298` 164 (-20%) ⚠️ |  |
 | `white_fish_cooked` | דג לבן (אמנון/דניס) מבושל | חדש | 128 |  | official | `moh:1152` דג אמנון-מושט, מבושל | `fdc:175177` 128 (+0%) |  |
 | `sushi` | סושי | חדש | 136 |  | recipe | `moh:3079` סושי עם אורז ודג |  |  |
+| `sushi_avocado` | סושי אבוקדו | חדש | 135 |  | recipe | `moh:3080` סושי צמחוני עם אורז ואבוקדו |  |  |
+| `teriyaki_sauce` | רוטב טריאקי | חדש | 202 |  | label | `moh:9719` רוטב טריאקי, אוליביה |  |  |
+| `fried_rice` | אורז מוקפץ | חדש | 170 |  | recipe | `moh:9229` אורז מטוגן עם ירקות, ביצה ושמן קנולה, סגנון סיני |  |  |
+| `beef_stirfry` | בקר מוקפץ עם ירקות | חדש | 154 |  | recipe | `moh:9168` בשר בקר, כתף, מוקפץ עם ירקות בסגנון סיני עם שמן קנולה |  |  |
+| `sweet_potato_fried` | בטטה מטוגנת | חדש | 138 |  | recipe | `moh:3655` בטטה מטוגנת בשמן קנולה |  |  |
+| `nagisa_lemon_chicken` | צ'יקן לימון (נגיסה) | חדש | 160 |  | label | תווית: עוף בטמפורה ברוטב צ׳ילי לימון עם אורז — לפי הערכים שכתבת, למנה |  |  |
+| `nagisa_spicy_chicken` | ספייסי צ'יקן (נגיסה) | חדש | 161 |  | label | תווית: נודלס מוקפץ עם עוף ברוטב אסייתי — לפי הערכים שכתבת, למנה |  |  |
 | `rice_white_cooked` | אורז לבן (מבושל, בלי שמן) | חדש | 130 |  | official | `moh:2721` אורז לבן, מבושל, ללא תוספת שומן בבישול | `fdc:168935` 130 (+0%) |  |
 | `rice_home` | אורז ביתי (מבושל עם שמן) | חדש | 187 |  | recipe | `moh:2777` אורז עם אטריות בשמן זית |  |  |
 | `rice_white_raw` | אורז לבן (יבש) | חדש | 365 |  | official | `moh:2730` אורז, לבן, לא מבושל |  |  |

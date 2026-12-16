@@ -235,6 +235,22 @@ FOODS = [
       ['דג', 'דניס', 'לברק', 'מוסר', 'אמנון', 'מושט', 'פילה דג', 'פילה אמנון', 'בורי', 'הייק', 'נסיכת הנילוס'], 'cooked', 'moh:1152',
       {'unit': 180, 'serving': 180}, alt=['fdc:175177']),
     E('sushi', 'סושי', 'Sushi with fish', '🍣', ['סושי', 'רול', 'רולים', 'אינסייד אאוט', 'מאקי'], 'as_sold', 'moh:3079', {'piece': 25, 'unit': 25, 'serving': 200}),
+    E('sushi_avocado', 'סושי אבוקדו', 'Vegetarian sushi with avocado', '🍣', ['סושי אבוקדו', 'מאקי אבוקדו', 'סושי צמחוני'], 'as_sold', 'moh:3080',
+      {'piece': 25, 'unit': 25, 'serving': 200}),
+    # Asian-restaurant parts (the owner's "נגיסה" meals)
+    E('teriyaki_sauce', 'רוטב טריאקי', 'Teriyaki sauce (thick, sweet)', '🥢', ['רוטב טריאקי', 'טריאקי'], 'as_sold', 'moh:9719', {'tbsp': 18, 'serving': 40}),
+    E('fried_rice', 'אורז מוקפץ', 'Fried rice with vegetables and egg', '🍚', ['אורז מוקפץ', 'אורז מטוגן', 'אורז סיני'], 'cooked', 'moh:9229', {'cup': 160, 'serving': 250}),
+    E('beef_stirfry', 'בקר מוקפץ עם ירקות', 'Beef stir-fried with vegetables', '🥩', ['בקר מוקפץ', 'בשר בקר מוקפץ'], 'cooked', 'moh:9168', {'serving': 150}),
+    E('sweet_potato_fried', 'בטטה מטוגנת', 'Sweet potato, fried', '🍠', ['בטטה מטוגנת', "צ'יפס בטטה", 'שבבי בטטה'], 'cooked', 'moh:3655', {'serving': 100}),
+    # the owner's own figures for two Nagisa dishes (19.11 / 24.11.2026), whole dish
+    E('nagisa_lemon_chicken', "צ'יקן לימון (נגיסה)", 'Nagisa lemon chicken with rice', '🍋', ["צ'יקן לימון", 'ציקן לימון', 'צ׳יקן לימון'], 'as_sold',
+      {'label': {'kcal': 1300, 'protein_g': 60, 'fat_g': 40, 'carbs_g': 160}, 'per_g': 810,
+       'ref': 'owner:nagisa-lemon-chicken', 'note': 'עוף בטמפורה ברוטב צ׳ילי לימון עם אורז — לפי הערכים שכתבת, למנה'},
+      {'serving': 810}),
+    E('nagisa_spicy_chicken', "ספייסי צ'יקן (נגיסה)", 'Nagisa spicy chicken noodles', '🌶️', ["ספייסי צ'יקן", 'ספייסי ציקן', 'ספייסי צ׳יקן'], 'as_sold',
+      {'label': {'kcal': 900, 'protein_g': 40, 'fat_g': 35, 'carbs_g': 105}, 'per_g': 560,
+       'ref': 'owner:nagisa-spicy-chicken', 'note': 'נודלס מוקפץ עם עוף ברוטב אסייתי — לפי הערכים שכתבת, למנה'},
+      {'serving': 560}),
 
     # ── Grains & starches ─────────────────────────────────────────────────
     E('rice_white_cooked', 'אורז לבן (מבושל, בלי שמן)', 'White rice, cooked, no fat', '🍚',
