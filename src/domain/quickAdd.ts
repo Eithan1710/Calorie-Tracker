@@ -228,6 +228,99 @@ export const QUICK_CATEGORIES: QuickCategory[] = [
     ],
   },
   {
+    id: 'nagisa',
+    title: 'נגיסה',
+    emoji: '🥢',
+    name: 'נגיסה: ',
+    steps: [
+      {
+        id: 'dish',
+        title: 'איזו מנה?',
+        optional: false,
+        choices: [
+          ask('yakisoba', 'יאקיסובה'),
+          {
+            id: 'toriteriyaki',
+            label: 'טוריטריאקי',
+            parts: [
+              { key: 'chicken_breast_cooked', grams: 180 },
+              { key: 'teriyaki_sauce', grams: 40, step: 10 },
+              { key: 'sweet_potato_fried', grams: 25, step: 5 },
+            ],
+          },
+          {
+            id: 'pankochick',
+            label: "פנקוצ'יק",
+            parts: [
+              { key: 'schnitzel', grams: 200 },
+              { key: 'mayonnaise', grams: 20, step: 5 },
+            ],
+          },
+          one('spicy_chicken', "ספייסי צ'יקן", 'nagisa_spicy_chicken', 560, 50),
+          one('lemon_chicken', "צ'יקן לימון", 'nagisa_lemon_chicken', 810, 50),
+          {
+            id: 'combo_b',
+            label: 'קומבינציה B (16 יח׳)',
+            parts: [
+              { key: 'sushi', grams: 300 },
+              { key: 'sushi_avocado', grams: 100 },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'yakisoba_protein',
+        title: 'עם מה היאקיסובה?',
+        optional: false,
+        when: { step: 'dish', choice: 'yakisoba' },
+        choices: [
+          one('tofu', 'טופו', 'tofu', 150),
+          one('chicken', 'עוף', 'chicken_breast_cooked', 150),
+          one('beef', 'בקר', 'beef_stirfry', 150),
+          one('salmon', 'סלמון', 'salmon_cooked', 150),
+        ],
+      },
+      {
+        id: 'yakisoba_base',
+        title: 'נודלס או אורז?',
+        optional: false,
+        when: { step: 'dish', choice: 'yakisoba' },
+        choices: [
+          {
+            id: 'noodles',
+            label: 'נודלס',
+            parts: [
+              { key: 'noodles_stirfry', grams: 350 },
+              { key: 'teriyaki_sauce', grams: 40, step: 10 },
+            ],
+          },
+          {
+            id: 'rice',
+            label: 'אורז',
+            parts: [
+              { key: 'fried_rice', grams: 300 },
+              { key: 'teriyaki_sauce', grams: 40, step: 10 },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'teriyaki_base',
+        title: 'על אורז לבן או מוקפץ?',
+        optional: false,
+        when: { step: 'dish', choice: 'toriteriyaki' },
+        choices: [one('white_rice', 'אורז לבן', 'rice_white_cooked', 250), one('stirfry', 'מוקפץ', 'noodles_stirfry', 300)],
+      },
+      {
+        id: 'panko_rice',
+        title: 'איזה אורז?',
+        optional: false,
+        when: { step: 'dish', choice: 'pankochick' },
+        choices: [one('white_rice', 'אורז לבן', 'rice_white_cooked', 250), one('fried_rice', 'אורז מוקפץ', 'fried_rice', 250)],
+      },
+    ],
+  },
+  {
     id: 'snacks',
     title: 'חטיפים',
     emoji: '🍿',

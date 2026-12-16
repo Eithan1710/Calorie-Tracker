@@ -146,3 +146,29 @@ describe('quick add — snacks', () => {
     expect(quickLines(snacks, { snack: ['cheetos'], cheetos: ['crunchy'] }).map((l) => l.key)).toEqual(['cheetos_crunchy'])
   })
 })
+
+describe('quick add — Nagisa', () => {
+  const nagisa = categoryById('nagisa')!
+  it('yakisoba asks the protein and noodles / rice', () => {
+    expect(activeSteps(nagisa, { dish: ['yakisoba'] }).map((s) => s.id)).toEqual(['dish', 'yakisoba_protein', 'yakisoba_base'])
+    expect(quickMeal(nagisa, { dish: ['yakisoba'], yakisoba_protein: ['salmon'] })).toBeNull()
+    const m = quickMeal(nagisa, { dish: ['yakisoba'], yakisoba_protein: ['salmon'], yakisoba_base: ['noodles'] })!
+    expect(m.items.map((i) => i.db_key)).toEqual(['salmon_cooked', 'noodles_stirfry', 'teriyaki_sauce'])
+    expect(m.title).toBe('נגיסה: יאקיסובה עם סלמון ונודלס')
+  })
+
+  it('lemon chicken and spicy chicken are the owner\'s own figures', () => {
+    // the per-100 g value is rounded: within a few kcal of the whole dish's figure
+    expect(Math.abs(quickMeal(nagisa, { dish: ['lemon_chicken'] })!.totals.calories - 1300)).toBeLessThan(6)
+    expect(Math.abs(quickMeal(nagisa, { dish: ['spicy_chicken'] })!.totals.calories - 900)).toBeLessThan(6)
+  })
+
+  it('toriteriyaki and pankochick ask the rice; combination B is 16 pieces', () => {
+    const t = quickMeal(nagisa, { dish: ['toriteriyaki'], teriyaki_base: ['white_rice'] })!
+    expect(t.items.map((i) => i.db_key)).toEqual(['chicken_breast_cooked', 'teriyaki_sauce', 'sweet_potato_fried', 'rice_white_cooked'])
+    const p = quickMeal(nagisa, { dish: ['pankochick'], panko_rice: ['fried_rice'] })!
+    expect(p.items.map((i) => i.db_key)).toEqual(['schnitzel', 'mayonnaise', 'fried_rice'])
+    const c = quickMeal(nagisa, { dish: ['combo_b'] })!
+    expect(c.items.reduce((g, i) => g + i.grams, 0)).toBe(400)
+  })
+})
