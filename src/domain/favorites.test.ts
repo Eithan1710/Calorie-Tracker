@@ -61,6 +61,18 @@ describe('favourites on chosen weekdays', () => {
     expect(isValidFavorite(fri)).toBe(true)
     expect(isValidFavorite({ ...base, days: [7] })).toBe(false)
   })
+  it('a winter-only favourite (קרמבו) shows in its months only', () => {
+    const krembo = { ...base, months: [11, 12, 1, 2, 3] }
+    expect(favoriteOnDay(krembo, '2026-12-18')).toBe(true)
+    expect(favoriteOnDay(krembo, '2027-03-31')).toBe(true)
+    expect(favoriteOnDay(krembo, '2027-04-01')).toBe(false)
+    expect(favoriteOnDay(krembo, '2027-07-15')).toBe(false)
+    expect(favoriteOnDay({ ...krembo, days: [5] }, '2026-12-18')).toBe(true) // a Friday in December
+    expect(favoriteOnDay({ ...krembo, days: [5] }, '2026-12-17')).toBe(false)
+    expect(isValidFavorite(krembo)).toBe(true)
+    expect(isValidFavorite({ ...base, months: [13] })).toBe(false)
+    expect(isValidFavorite({ ...base, months: [0] })).toBe(false)
+  })
   it('setting days: sorted and unique; all seven or none clears the limit', () => {
     expect(withDays([base], 'f', [5, 4, 5])[0].days).toEqual([4, 5])
     expect(withDays([base], 'f', [0, 1, 2, 3, 4, 5, 6])[0].days).toBeUndefined()

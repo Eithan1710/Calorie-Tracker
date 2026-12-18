@@ -289,6 +289,25 @@ test.describe('daily logging', () => {
     await expect(flow.getByRole('heading', { name: 'פופקורן עם חמאה' })).toBeVisible()
   })
 
+  test('a meal from another day: "אכלתי את זה גם היום" logs a copy on today', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'יום קודם' }).click()
+    await addText(page, 'יוגורט חלבון')
+    await page.getByRole('dialog').getByRole('button', { name: 'אישור' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const log = page.getByRole('region', { name: 'מה אכלתי' })
+    await log.getByRole('listitem').getByRole('button', { name: /יוגורט חלבון/ }).first().click()
+    await page.getByRole('dialog').getByTestId('log-again-today').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    // yesterday keeps its meal; today has the copy
+    await expect(log.getByRole('listitem').getByRole('button', { name: /יוגורט חלבון/ })).toHaveCount(1)
+    await page.getByRole('button', { name: 'להיום' }).click()
+    await expect(hero(page)).toContainText('116')
+    // not offered on today's own meals
+    await log.getByRole('listitem').getByRole('button', { name: /יוגורט חלבון/ }).first().click()
+    await expect(page.getByRole('dialog').getByTestId('log-again-today')).toHaveCount(0)
+  })
+
   test('favourite meal: star it once, then one tap on the Today screen logs it again', async ({ page }, info) => {
     await page.goto('/')
     await addText(page, 'יוגורט חלבון')
@@ -326,7 +345,12 @@ test.describe('daily logging', () => {
     await page.getByRole('button', { name: 'הוסף אוכל' }).first().click()
     await page.getByRole('dialog').getByTestId('favorites').getByRole('button', { name: 'הוסף יוגורט חלבון' }).click()
     await expect(hero(page)).toContainText('232')
-    // un-star (from a logged row, not the chip)
+    // remove straight from the favourites bar ("עריכה"), undo, then un-star from a logged row
+    await log.getByTestId('favorites-edit').click()
+    await log.getByRole('button', { name: /^הסר יוגורט חלבון.*מהמועדפים$/ }).click()
+    await expect(log.getByTestId('favorites')).toHaveCount(0)
+    await page.getByRole('button', { name: 'ביטול' }).click()
+    await expect(log.getByRole('button', { name: 'הוסף יוגורט חלבון' })).toBeVisible()
     await log.getByRole('listitem').getByRole('button', { name: /יוגורט חלבון/ }).first().click()
     await page.getByRole('dialog').getByRole('button', { name: 'הסר מהמועדפים' }).click()
     await page.keyboard.press('Escape')

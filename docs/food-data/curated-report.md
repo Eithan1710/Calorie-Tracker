@@ -5,7 +5,7 @@ kcal: old value → new value from the referenced record. "alt" = other records 
 (⚠️ = differs by more than 15 %, see the note in the spec). Carbohydrates are *available* carbs
 (without fibre), as on Israeli labels; USDA totals were converted by subtracting fibre.
 
-Entries: 236 (previous table: ?).
+Entries: 242 (previous table: ?).
 
 | key | שם | kcal לפני | kcal עכשיו | שינוי | אימות | מקור | השוואה | דגלים |
 |---|---|---|---|---|---|---|---|---|
@@ -67,6 +67,11 @@ Entries: 236 (previous table: ?).
 | `yoplait_go` | יוגורט חלבון GO טבעי (יופלה) | חדש | 72 |  | label | תווית: יופלה GO טבעי 2% — לפי התווית, לגביע של 200 ג׳ | `off:7290110328627` 55 (-24%) ⚠️ |  |
 | `yoplait_go_cherry` | יוגורט חלבון GO דובדבן (יופלה) | חדש | 63 |  | label | תווית: יופלה GO דובדבן — לפי התווית, לגביע של 200 ג׳ |  |  |
 | `yoplait_go_apple_pie` | יוגורט חלבון GO פאי תפוחים (יופלה) | חדש | 71 |  | label | `off:7290116936215` Protein Yoghurt Apple Pie Flavour |  |  |
+| `yoplait_go_pineapple` | יוגורט חלבון GO אננס מקורמל (יופלה) | חדש | 71 |  | label | תווית: יופלה GO אננס מקורמל 1.5% — התווית ב-Open Food Facts |  |  |
+| `yoplait_go_mango` | יוגורט חלבון GO מנגו (יופלה) | חדש | 64 |  | label | `off:7290116934402` Go Yogurt, Mango |  |  |
+| `yoplait_go_berries` | יוגורט חלבון GO אוורירי פירות יער (יופלה) | חדש | 64 |  | label | `off:7290116932491` יוגורט מוקצף עם פירות יער |  |  |
+| `yoplait_go_kiwi` | יוגורט חלבון GO לייט קיווי (יופלה) | חדש | 62 |  | label | `off:7290116934433` Go Yoplait Light קיווי |  |  |
+| `yoplait_go_peach` | יוגורט חלבון GO אפרסק (יופלה) | חדש | 54 |  | label | `off:7290110328788` GO by Yoplait Peach |  |  |
 | `milk_3` | חלב 3% | חדש | 60 |  | label | `moh:15` חלב 3% שומן, תנובה, טרה, הרדוף, יטבתה | `off:7290004131074` 60 (+0%) |  |
 | `milk_1` | חלב 1% | חדש | 43 |  | label | `moh:25` חלב 1% שומן, תנובה, טרה, הרדוף, יטבתה |  |  |
 | `chocolate_milk` | שוקו | חדש | 50 |  | label | `moh:158` משקה חלב, שוקו 2% שומן, תנובה | `off:7290116936130` 58 (+16%) ⚠️, `moh:8951` 76 (+52%) ⚠️, `moh:149` 53 (+6%) |  |
@@ -225,6 +230,7 @@ Entries: 236 (previous table: ?).
 | `doritos` | דוריטוס | חדש | 518 |  | label | `moh:2586` חטיף מלוח, דוריטוס, טורטילה, עלית, פוקו לוקו |  |  |
 | `doritos_coconut_curry` | דוריטוס קוקוס קארי | חדש | 530 |  | label | `off:7290119381630` Doritos Coconut Curry |  |  |
 | `dark_chocolate` | שוקולד מריר | חדש | 598 |  | official | `fdc:170273` Chocolate, dark, 70-85% cacao solids |  |  |
+| `mnms` | M&M's | חדש | 492 |  | official | `moh:4776` סוכריות M&M's שוקולד |  |  |
 | `milk_chocolate` | שוקולד חלב | חדש | 535 |  | official | `moh:4644` שוקולד חלב פשוט |  |  |
 | `ice_cream` | גלידה | חדש | 213 |  | label | `moh:293` גלידת שמנת כל הטעמים מלבד שוקולד, שטראוס, נסטלה JOYA |  |  |
 | `popsicle` | שלגון / ארטיק | חדש | 349 |  | label | `moh:319` שלגון שמנת שוקולד בציפוי שוקולד, מגנום/ג'ויה, שטראוס,נסטלה |  |  |
