@@ -137,7 +137,7 @@ export function Weight({ switcher }: { switcher: ReactNode }) {
                 <span className="text-ink-3">מאז {dateShort(s.previous.date)}</span>
               </span>
             ) : (
-              <span className="text-ink-3">שקילה ראשונה — בשקילה הבאה יופיע השינוי</span>
+              <span className="text-ink-3">השקילה הראשונה — בשקילה הבאה יופיע השינוי</span>
             )}
             {rate !== null && trend.length >= 5 && (
               <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-ink-2" data-testid="weight-trend-rate">

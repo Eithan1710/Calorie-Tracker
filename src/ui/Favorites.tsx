@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Star, X } from 'lucide-react'
 import { deleteFood, getState, updateSettings, upsertFood, useStore } from '../data/store'
 import { mealForTime, type FoodEntry, type Meal } from '../data/types'
@@ -72,6 +72,10 @@ export function removeFavorite(fav: Favorite) {
 export function FavoritesBar({ date, meal, onLogged, onPick, className = '' }: { date: string; meal?: Meal; onLogged?: () => void; onPick?: (f: Favorite) => void; className?: string }) {
   const favorites = useFavorites().filter((f) => favoriteOnDay(f, date))
   const [editing, setEditing] = useState(false)
+  // the last one removed ends editing (an undo brings back the one-tap chips)
+  useEffect(() => {
+    if (!favorites.length) setEditing(false)
+  }, [favorites.length])
   if (!favorites.length) return null
   return (
     <div className={className} data-testid="favorites">
