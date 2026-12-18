@@ -345,7 +345,12 @@ test.describe('daily logging', () => {
     await page.getByRole('button', { name: 'הוסף אוכל' }).first().click()
     await page.getByRole('dialog').getByTestId('favorites').getByRole('button', { name: 'הוסף יוגורט חלבון' }).click()
     await expect(hero(page)).toContainText('232')
-    // un-star (from a logged row, not the chip)
+    // remove straight from the favourites bar ("עריכה"), undo, then un-star from a logged row
+    await log.getByTestId('favorites-edit').click()
+    await log.getByRole('button', { name: 'הסר יוגורט חלבון מהמועדפים' }).click()
+    await expect(log.getByTestId('favorites')).toHaveCount(0)
+    await page.getByRole('button', { name: 'ביטול' }).click()
+    await expect(log.getByRole('button', { name: 'הוסף יוגורט חלבון' })).toBeVisible()
     await log.getByRole('listitem').getByRole('button', { name: /יוגורט חלבון/ }).first().click()
     await page.getByRole('dialog').getByRole('button', { name: 'הסר מהמועדפים' }).click()
     await page.keyboard.press('Escape')

@@ -1,4 +1,5 @@
-import { Star } from 'lucide-react'
+import { useState } from 'react'
+import { Star, X } from 'lucide-react'
 import { deleteFood, getState, updateSettings, upsertFood, useStore } from '../data/store'
 import { mealForTime, type FoodEntry, type Meal } from '../data/types'
 import { entryFromFavorite, favoriteFromEntry, favoriteOnDay, findFavorite, toggleFavorite, WEEKDAY_LETTERS, withDays, type Favorite } from '../domain/favorites'
@@ -48,17 +49,57 @@ export function useFavorites(): Favorite[] {
   return useStore((s) => s.settings.favorites) ?? []
 }
 
-/** One-tap chips of the favourite meals. Nothing when there are none. */
+/** Takes a favourite off the list (undo from the toast puts it back in its place). */
+export function removeFavorite(fav: Favorite) {
+  const list = getState().settings.favorites ?? []
+  const at = list.findIndex((f) => f.id === fav.id)
+  if (at < 0) return
+  updateSettings({ favorites: list.filter((f) => f.id !== fav.id) })
+  void pushProfile()
+  haptic()
+  showToast(`${fav.title} הוסר מהמועדפים`, {
+    label: 'ביטול',
+    run: () => {
+      const now = getState().settings.favorites ?? []
+      if (now.some((f) => f.id === fav.id)) return
+      updateSettings({ favorites: [...now.slice(0, at), fav, ...now.slice(at)] })
+      void pushProfile()
+    },
+  })
+}
+
+/** One-tap chips of the favourite meals. Nothing when there are none. "עריכה" turns them into remove buttons. */
 export function FavoritesBar({ date, meal, onLogged, onPick, className = '' }: { date: string; meal?: Meal; onLogged?: () => void; onPick?: (f: Favorite) => void; className?: string }) {
   const favorites = useFavorites().filter((f) => favoriteOnDay(f, date))
+  const [editing, setEditing] = useState(false)
   if (!favorites.length) return null
   return (
     <div className={className} data-testid="favorites">
-      <p className="mb-2 flex items-center gap-1 text-sm font-medium text-ink-3">
-        <Star className="size-3.5 fill-current text-warn" aria-hidden /> מועדפים · נגיעה אחת
-      </p>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="flex items-center gap-1 text-sm font-medium text-ink-3">
+          <Star className="size-3.5 fill-current text-warn" aria-hidden /> {editing ? 'נגיעה מסירה מהמועדפים' : 'מועדפים · נגיעה אחת'}
+        </p>
+        {!onPick && (
+          <button type="button" onClick={() => setEditing((e) => !e)} aria-pressed={editing} data-testid="favorites-edit"
+            className="pressable min-h-9 rounded-full px-3 text-sm font-medium text-ink-3 hover:bg-surface-2">
+            {editing ? 'סיום' : 'עריכה'}
+          </button>
+        )}
+      </div>
       <div className="flex flex-wrap gap-2">
-        {favorites.map((f) => (
+        {favorites.map((f) => editing ? (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => removeFavorite(f)}
+            aria-label={`הסר ${f.title} מהמועדפים`}
+            className="pressable flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-surplus/40 bg-surface-2 px-3.5 text-[15px]"
+          >
+            <X className="size-4 shrink-0 text-surplus" aria-hidden />
+            <span aria-hidden>{f.emoji}</span>
+            <span className="truncate">{f.title}</span>
+          </button>
+        ) : (
           <button
             key={f.id}
             type="button"

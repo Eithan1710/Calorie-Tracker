@@ -12,7 +12,7 @@ import { showToast } from '../toast'
 import { fmt, haptic, KCAL } from '../format'
 import { FavoriteDays, FavoritesBar, logAgainToday, toggleFavoriteEntry, useFavorites } from '../Favorites'
 import { toDateKey } from '../../domain/goal'
-import { findFavorite } from '../../domain/favorites'
+import { findFavorite, type Favorite } from '../../domain/favorites'
 import { categoryById, type QuickCategory, type QuickMeal } from '../../domain/quickAdd'
 import { QuickAddCards, QuickAddFlow } from '../QuickAdd'
 
@@ -585,17 +585,6 @@ export function EntrySheet({ entryId, onClose }: { entryId: string | null; onClo
               שמירה
             </PrimaryButton>
           )}
-          {entry.status === 'ok' && (
-            <GhostButton
-              onClick={() => toggleFavoriteEntry(entry)}
-              aria-label={findFavorite(favorites, entry.title) ? 'הסר מהמועדפים' : 'הוסף למועדפים'}
-              aria-pressed={Boolean(findFavorite(favorites, entry.title))}
-              className="min-h-14 px-4"
-              data-testid="favorite-toggle"
-            >
-              <Star className={`size-5 ${findFavorite(favorites, entry.title) ? 'fill-current text-warn' : ''}`} />
-            </GhostButton>
-          )}
           <GhostButton onClick={remove} aria-label="מחיקה" className={analysis ? 'min-h-14 px-4 text-surplus' : 'min-h-14 flex-1 text-surplus'}>
             <Trash2 className="size-5" /> {!analysis && 'מחיקה'}
           </GhostButton>
@@ -615,7 +604,7 @@ export function EntrySheet({ entryId, onClose }: { entryId: string | null; onClo
           </PrimaryButton>
         )}
         <MealPicker value={meal} onChange={setMeal} />
-        {entry.status === 'ok' && findFavorite(favorites, entry.title) && <FavoriteDays fav={findFavorite(favorites, entry.title)!} />}
+        {entry.status === 'ok' && <EntryFavorite entry={entry} fav={findFavorite(favorites, entry.title)} />}
         <EntryPhotoEditor entry={entry} />
         {analysis ? (
           <Suspense fallback={<Loading />}>
@@ -632,6 +621,25 @@ export function EntrySheet({ entryId, onClose }: { entryId: string | null; onClo
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** "הוספה למועדפים" on every logged meal; once in, which weekdays it's offered on. */
+function EntryFavorite({ entry, fav }: { entry: FoodEntry; fav: Favorite | undefined }) {
+  if (!fav)
+    return (
+      <GhostButton onClick={() => toggleFavoriteEntry(entry)} aria-label="הוסף למועדפים" aria-pressed={false} data-testid="favorite-toggle" className="min-h-12">
+        <Star className="size-5" aria-hidden /> הוספה למועדפים
+      </GhostButton>
+    )
+  return (
+    <div className="flex flex-col gap-2 rounded-3xl bg-surface-2/60 p-3">
+      <FavoriteDays fav={fav} />
+      <button type="button" onClick={() => toggleFavoriteEntry(entry)} aria-label="הסר מהמועדפים" aria-pressed data-testid="favorite-toggle"
+        className="pressable min-h-10 self-start rounded-full px-3 text-sm text-ink-3 underline-offset-2 hover:underline">
+        הסר מהמועדפים
+      </button>
+    </div>
   )
 }
 
