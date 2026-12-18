@@ -347,7 +347,7 @@ test.describe('daily logging', () => {
     await expect(hero(page)).toContainText('232')
     // remove straight from the favourites bar ("עריכה"), undo, then un-star from a logged row
     await log.getByTestId('favorites-edit').click()
-    await log.getByRole('button', { name: 'הסר יוגורט חלבון מהמועדפים' }).click()
+    await log.getByRole('button', { name: /^הסר יוגורט חלבון.*מהמועדפים$/ }).click()
     await expect(log.getByTestId('favorites')).toHaveCount(0)
     await page.getByRole('button', { name: 'ביטול' }).click()
     await expect(log.getByRole('button', { name: 'הוסף יוגורט חלבון' })).toBeVisible()
