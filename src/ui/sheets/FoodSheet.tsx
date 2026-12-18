@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { ImagePlus, Loader2, RotateCcw, Search, Star, Trash2, WifiOff, X } from 'lucide-react'
+import { CalendarPlus, ImagePlus, Loader2, RotateCcw, Search, Star, Trash2, WifiOff, X } from 'lucide-react'
 import { Sheet, PrimaryButton, GhostButton } from '../primitives'
 import { analyzePhoto, analyzeText } from '../../services/ai'
 import { startPhotoFlow, type PhotoFlowTimer } from '../../services/perf'
@@ -10,7 +10,8 @@ import { MEALS, mealForTime, type Analysis, type FoodEntry, type Meal } from '..
 import { newId, totalsOf } from '../../../supabase/functions/_shared/nutrition.ts'
 import { showToast } from '../toast'
 import { fmt, haptic, KCAL } from '../format'
-import { FavoriteDays, FavoritesBar, toggleFavoriteEntry, useFavorites } from '../Favorites'
+import { FavoriteDays, FavoritesBar, logAgainToday, toggleFavoriteEntry, useFavorites } from '../Favorites'
+import { toDateKey } from '../../domain/goal'
 import { findFavorite } from '../../domain/favorites'
 import { categoryById, type QuickCategory, type QuickMeal } from '../../domain/quickAdd'
 import { QuickAddCards, QuickAddFlow } from '../QuickAdd'
@@ -602,6 +603,17 @@ export function EntrySheet({ entryId, onClose }: { entryId: string | null; onClo
       }
     >
       <div className="flex flex-col gap-4 pt-1">
+        {entry.status === 'ok' && entry.date < toDateKey(new Date()) && (
+          <PrimaryButton
+            onClick={() => {
+              logAgainToday(entry)
+              onClose()
+            }}
+            data-testid="log-again-today"
+          >
+            <CalendarPlus className="size-5" aria-hidden /> אכלתי את זה גם היום
+          </PrimaryButton>
+        )}
         <MealPicker value={meal} onChange={setMeal} />
         {entry.status === 'ok' && findFavorite(favorites, entry.title) && <FavoriteDays fav={findFavorite(favorites, entry.title)!} />}
         <EntryPhotoEditor entry={entry} />

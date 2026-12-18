@@ -24,6 +24,16 @@ export function logFavorite(fav: Favorite, date: string, meal?: Meal) {
   return entry
 }
 
+/** Logs a copy of a meal from another day on today, in the same meal (photo and note stay with the original). */
+export function logAgainToday(entry: Pick<FoodEntry, 'title' | 'emoji' | 'items' | 'totals' | 'confidence' | 'provider' | 'meal'>) {
+  const now = new Date()
+  const copy = entryFromFavorite(favoriteFromEntry(entry, 'again'), { id: newId(), itemId: newId, date: toDateKey(now), meal: entry.meal, now: now.toISOString() })
+  upsertFood(copy)
+  haptic(18)
+  showToast(`נוסף להיום: ${copy.title} · ${fmt(copy.totals.calories)} ${KCAL}`, { label: 'ביטול', run: () => deleteFood(copy.id) })
+  return copy
+}
+
 /** Adds the meal to the favourites, or removes it (matched by title). */
 export function toggleFavoriteEntry(entry: Pick<FoodEntry, 'title' | 'emoji' | 'items' | 'totals' | 'confidence' | 'provider'>) {
   const list = getState().settings.favorites
