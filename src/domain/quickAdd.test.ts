@@ -21,7 +21,10 @@ describe('quick add — every category', () => {
 
 describe('quick add — protein yogurt', () => {
   it('offers every protein yogurt of the database', () => {
-    expect(yogurt.steps[0].choices.flatMap((c) => c.parts.map((p) => p.key)).sort()).toEqual(['protein_yogurt', 'yoplait_go', 'yoplait_go_apple_pie', 'yoplait_go_cherry'])
+    expect(yogurt.steps[0].choices.flatMap((c) => c.parts.map((p) => p.key)).sort()).toEqual([
+      'protein_yogurt', 'yoplait_go', 'yoplait_go_apple_pie', 'yoplait_go_berries', 'yoplait_go_cherry',
+      'yoplait_go_kiwi', 'yoplait_go_mango', 'yoplait_go_peach', 'yoplait_go_pineapple',
+    ])
   })
 
   it('no meal before a yogurt is chosen', () => {
@@ -170,5 +173,17 @@ describe('quick add — Nagisa', () => {
     expect(p.items.map((i) => i.db_key)).toEqual(['schnitzel', 'mayonnaise', 'fried_rice'])
     const c = quickMeal(nagisa, { dish: ['combo_b'] })!
     expect(c.items.reduce((g, i) => g + i.grams, 0)).toBe(400)
+  })
+})
+
+describe('quick add — more GO flavours and M&M\'s', () => {
+  it('pineapple GO with 15 g M&M\'s', () => {
+    const m = quickMeal(yogurt, { yogurt: ['yoplait_go_pineapple'], carb: null, sweetener: null, chocolate: ['mnms'] })!
+    expect(m.items.map((i) => [i.db_key, i.grams])).toEqual([
+      ['yoplait_go_pineapple', 200],
+      ['mnms', 15],
+    ])
+    expect(m.totals.calories).toBe(kcalOf('yoplait_go_pineapple', 200) + kcalOf('mnms', 15))
+    expect(kcalOf('yoplait_go_pineapple', 200)).toBe(142)
   })
 })

@@ -16,6 +16,8 @@ export interface Favorite {
   provider: string
   /** days of the week it's offered on (0 = Sunday … 6 = Saturday); absent / empty = every day */
   days?: number[]
+  /** months it's offered in (1 = January … 12), for a seasonal food like קרמבו; absent / empty = all year */
+  months?: number[]
 }
 
 export const MAX_FAVORITES = 12
@@ -32,7 +34,8 @@ export const isValidFavorite = (f: unknown): f is Favorite =>
   f.items.length > 0 &&
   isObj(f.totals) &&
   Number.isFinite(Number((f.totals as Record<string, unknown>).calories)) &&
-  (f.days === undefined || (Array.isArray(f.days) && f.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)))
+  (f.days === undefined || (Array.isArray(f.days) && f.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6))) &&
+  (f.months === undefined || (Array.isArray(f.months) && f.months.every((m) => Number.isInteger(m) && m >= 1 && m <= 12)))
 
 /** The valid favourites of a stored list (anything else → empty). */
 export const favoritesOf = (v: unknown): Favorite[] => (Array.isArray(v) ? v.filter(isValidFavorite).slice(0, MAX_FAVORITES) : [])
@@ -85,8 +88,11 @@ export function entryFromFavorite(f: Favorite, o: { id: string; itemId: () => st
 /** Weekday of a "YYYY-MM-DD" day (0 = Sunday), independent of the device's time zone. */
 export const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay()
 
-/** Offered on that day? (no days set = every day) */
-export const favoriteOnDay = (f: Favorite, date: string) => !f.days?.length || f.days.includes(weekdayOf(date))
+export const monthOf = (date: string) => Number(date.slice(5, 7))
+
+/** Offered on that day? (no days set = every day; no months set = all year) */
+export const favoriteOnDay = (f: Favorite, date: string) =>
+  (!f.days?.length || f.days.includes(weekdayOf(date))) && (!f.months?.length || f.months.includes(monthOf(date)))
 
 /** The favourite with these weekdays (sorted, unique; all 7 or none = every day). */
 export function withDays(list: Favorite[], id: string, days: number[]): Favorite[] {
