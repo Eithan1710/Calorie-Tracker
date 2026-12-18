@@ -88,8 +88,6 @@ export function Today({ date, actions, reminder }: { date: string; actions: Toda
           <BalanceHero s={summary} isToday={date === today} />
           <EnergyCard s={summary} isToday={date === today} />
           <OfficeDay date={date} isToday={date === today} />
-          <StepsCard date={date} isToday={date === today} onOpen={actions.onSteps} />
-          <WorkoutsCard s={summary} exercises={exercises} onOpen={actions.onExercise} />
           <ProteinCard s={summary} />
           <div className="grid grid-cols-3 gap-3">
             <MacroTile label="שומן" value={summary.fat} color="var(--fat)" />
@@ -105,6 +103,11 @@ export function Today({ date, actions, reminder }: { date: string; actions: Toda
           </div>
         </div>
         <FoodLog date={date} food={food} total={summary.eaten} onAdd={actions.onAddFood} onQuick={actions.onQuickAdd} onOpen={actions.onOpenEntry} />
+      </div>
+      {/* steps and workouts: looked at now and then, so at the bottom of the page */}
+      <div className="mt-4 grid gap-4 lg:grid-cols-2" data-testid="activity">
+        <StepsCard date={date} isToday={date === today} onOpen={actions.onSteps} />
+        <WorkoutsCard s={summary} exercises={exercises} onOpen={actions.onExercise} />
       </div>
     </div>
   )

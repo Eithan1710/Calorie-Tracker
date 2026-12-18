@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, CloudOff, Minus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, CloudOff, Minus, Trash2, TrendingUp } from 'lucide-react'
 import { deleteWeight, exercisesForDate, foodForDate, restoreWeight, saveWeight, updateSettings, useStore, weightList } from '../../data/store'
 import { creatineFullBy, creatineFullKg, creatineProgress, creatineWaterKg, isValidCreatine, resumeCreatine, type Creatine, type CreatineBreak } from '../../domain/creatine'
 import { measuredExpenditure, trendWeights, weeklyRate, type TrendPoint } from '../../domain/trend'
@@ -112,7 +112,7 @@ export function Weight({ switcher }: { switcher: ReactNode }) {
   const rate = weeklyRate(trend)
   const s = summary(points)
   const newestFirst = [...list].reverse()
-  const visible = showAll ? newestFirst : newestFirst.slice(0, 6)
+  const visible = showAll ? newestFirst : newestFirst.slice(0, 5)
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-36">
@@ -121,28 +121,31 @@ export function Weight({ switcher }: { switcher: ReactNode }) {
         <h1 className="sr-only">משקל</h1>
       </header>
 
+      {/* 1 — where you are: the number, how it moved, which way it's heading */}
       {s.latest ? (
-        <section aria-label="משקל נוכחי" className="pt-2 pb-5">
+        <section aria-label="משקל נוכחי" className="pt-2 pb-4">
           <p className="text-sm text-ink-3">משקל אחרון · {relativeDay(s.latest.date, today)}</p>
           <p className="mt-1 flex items-baseline gap-2" data-testid="weight-current">
             <span className="num text-[56px] leading-none font-semibold tracking-tight">{fmtKg(s.latest.kg)}</span>
             <span className="text-xl text-ink-3">{KG}</span>
           </p>
-          {s.change !== null && s.previous ? (
-            <p className="mt-2 flex items-center gap-1.5 text-[15px] text-ink-2" data-testid="weight-change">
-              {s.change > 0 ? <ArrowUp className="size-4" aria-hidden /> : s.change < 0 ? <ArrowDown className="size-4" aria-hidden /> : <Minus className="size-4" aria-hidden />}
-              <span className="ltr num font-semibold">{fmtChange(s.change)}</span> {KG}
-              <span className="text-ink-3">מאז {dateShort(s.previous.date)}</span>
-            </p>
-          ) : (
-            <p className="mt-2 text-[15px] text-ink-3">השקילה הראשונה. בשקילה הבאה יופיע כאן השינוי.</p>
-          )}
-          {rate !== null && trend.length >= 5 && (
-            <p className="mt-1 text-sm text-ink-3" data-testid="weight-trend-rate">
-              מגמה: <span className="ltr num inline-block font-medium text-ink-2">{fmtChange(rate)}</span> ק״ג בשבוע
-              <span className="text-ink-3"> (ממוצע משוקלל, בלי תנודות יומיות)</span>
-            </p>
-          )}
+          <div className="mt-3 flex flex-wrap gap-2 text-[15px]">
+            {s.change !== null && s.previous ? (
+              <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-ink-2" data-testid="weight-change">
+                {s.change > 0 ? <ArrowUp className="size-4" aria-hidden /> : s.change < 0 ? <ArrowDown className="size-4" aria-hidden /> : <Minus className="size-4" aria-hidden />}
+                <span className="ltr num font-semibold text-ink">{fmtChange(s.change)}</span> {KG}
+                <span className="text-ink-3">מאז {dateShort(s.previous.date)}</span>
+              </span>
+            ) : (
+              <span className="text-ink-3">שקילה ראשונה — בשקילה הבאה יופיע השינוי</span>
+            )}
+            {rate !== null && trend.length >= 5 && (
+              <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-ink-2" data-testid="weight-trend-rate">
+                <TrendingUp className={`size-4 ${rate < 0 ? '-scale-y-100' : ''}`} aria-hidden />
+                <span className="ltr num font-semibold text-ink">{fmtChange(rate)}</span> {KG} בשבוע
+              </span>
+            )}
+          </div>
           <CreatineNow date={s.latest.date} kg={s.latest.kg} />
         </section>
       ) : (
@@ -151,23 +154,19 @@ export function Weight({ switcher }: { switcher: ReactNode }) {
             ⚖️
           </span>
           <p className="text-lg font-semibold">עוד אין שקילות</p>
-          <p className="max-w-xs text-[15px] leading-relaxed text-ink-3">שקילה פעם בשבוע, באותו יום ובאותה שעה, מספיקה כדי לראות מגמה.</p>
+          <p className="max-w-xs text-[15px] leading-relaxed text-ink-3">שקילה פעם בשבוע, באותו יום ובאותה שעה.</p>
         </section>
       )}
 
+      {/* 2 — add a weigh-in */}
       <QuickEntry latest={s.latest} />
       <SaveStatus />
 
-      {points.length > 1 && <BalanceVsScale points={points} />}
-
-      {trend.length >= 3 && <MeasuredExpenditureCard trend={trend} />}
-
-      <CreatineField today={today} />
-
+      {/* 3 — the picture */}
       {points.length > 0 && (
         <section aria-label="מגמת משקל" className="mt-6">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">מגמה</h2>
+            <h2 className="text-lg font-semibold">גרף</h2>
             <div className="w-[15.5rem] shrink-0">
               <Segmented<WeightRange>
                 label="טווח"
@@ -183,9 +182,16 @@ export function Weight({ switcher }: { switcher: ReactNode }) {
             </div>
           </div>
           <WeightChart points={points} trend={trend} range={range} today={today} />
+          {trend.length >= 3 && (
+            <p className="mt-1 flex items-center gap-4 text-xs text-ink-3" aria-hidden>
+              <span className="inline-flex items-center gap-1.5"><span className="h-[3px] w-5 rounded-full bg-ink" /> מגמה</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-[2px] w-5 rounded-full bg-ink/35" /> שקילות</span>
+            </p>
+          )}
         </section>
       )}
 
+      {/* 4 — the weigh-ins (tap to fix) */}
       {list.length > 0 && (
         <section aria-label="שקילות" className="mt-6">
           <h2 className="mb-1 text-lg font-semibold">שקילות</h2>
@@ -224,7 +230,50 @@ export function Weight({ switcher }: { switcher: ReactNode }) {
         </section>
       )}
 
+      {/* 5 — the deeper checks, closed until asked for */}
+      <section aria-label="ניתוח מתקדם" className="mt-6">
+        <h2 className="mb-2 text-lg font-semibold">ניתוח מתקדם</h2>
+        <div className="card overflow-hidden">
+          {points.length > 1 && (
+            <More icon="⚖️" title="מאזן מול המשקל" hint="האם הקלוריות שרשמת מתאימות לשינוי במשקל">
+              <BalanceVsScale points={points} />
+            </More>
+          )}
+          {trend.length >= 3 && (
+            <More icon="🔥" title="כמה אני שורף בפועל" hint="לפי האוכל והמשקל, לא לפי הערכה">
+              <MeasuredExpenditureCard trend={trend} />
+            </More>
+          )}
+          <More icon="💊" title="קריאטין" hint="מים שהקריאטין מוסיף למשקל">
+            <CreatineField today={today} />
+          </More>
+        </div>
+      </section>
+
       <EditWeightSheet entry={editing} onClose={() => setEditing(null)} today={today} />
+    </div>
+  )
+}
+
+/** A row that opens in place: title + one line of what's inside. */
+function More({ icon, title, hint, children }: { icon: string; title: string; hint: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <div className="border-t border-line first:border-t-0">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="pressable flex min-h-14 w-full items-center gap-3 px-4 py-3 text-start">
+        <span className="text-xl" aria-hidden>{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{title}</span>
+          <span className="block text-sm text-ink-3">{hint}</span>
+        </span>
+        <ChevronDown className={`size-5 shrink-0 text-ink-3 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      {open && (
+        <div id={id} className="px-4 pb-4">
+          {children}
+        </div>
+      )}
     </div>
   )
 }
@@ -258,10 +307,8 @@ function BalanceVsScale({ points }: { points: WeightPoint[] }) {
   )
   const select = 'min-h-11 w-full rounded-xl bg-surface-2 px-3 text-[15px] outline-none focus:ring-2 focus:ring-info'
   return (
-    <section aria-label="מאזן מול המשקל" className="mt-6">
-      <h2 className="text-lg font-semibold">מאזן מול המשקל</h2>
-      <p className="mt-0.5 text-sm text-ink-3">בחר שתי שקילות — ותראה אם הגירעון שנרשם מתאים לשינוי במשקל.</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+    <section aria-label="מאזן מול המשקל">
+      <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm text-ink-2" htmlFor={`${id}-from`}>
           משקילה
           <select
@@ -443,10 +490,9 @@ function MeasuredExpenditureCard({ trend }: { trend: TrendPoint[] }) {
   }, [food, exercise, health, settings, weights, trend, last.date])
 
   return (
-    <section aria-label="הוצאה לפי המשקל" className="mt-6" data-testid="measured-expenditure">
-      <h2 className="text-lg font-semibold">הוצאה לפי המשקל</h2>
+    <section aria-label="הוצאה לפי המשקל" data-testid="measured-expenditure">
       {m ? (
-        <div className="mt-3 rounded-2xl bg-surface-2 px-3.5 py-3 text-sm leading-relaxed text-ink-2">
+        <div className="rounded-2xl bg-surface-2 px-3.5 py-3 text-sm leading-relaxed text-ink-2">
           <p>
             לפי מה שאכלת ב-{m.days} הימים האחרונים ({`\u2066${dateShort(m.from)}–${dateShort(m.through)}\u2069`}) ומגמת המשקל, הגוף שרף בערך{' '}
             <b className="num text-ink">{fmt(m.expenditure)}</b> קק״ל ליום <span className="ltr num inline-block">(±{fmt(m.plusMinus)})</span>.
@@ -466,7 +512,7 @@ function MeasuredExpenditureCard({ trend }: { trend: TrendPoint[] }) {
           </p>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-ink-3">
+        <p className="text-sm text-ink-3">
           אחרי {14} ימים רצופים עם רישום אוכל ושקילות כל כמה ימים, יופיע כאן כמה הגוף שלך שורף בפועל — לפי המשקל, לא לפי הערכה.
         </p>
       )}
@@ -514,13 +560,12 @@ function CreatineField({ today }: { today: string }) {
     setEditing(false)
     haptic(12)
   }
-  const box = 'card mt-6 p-4'
+  const box = ''
 
   if (editing) {
     return (
       <section aria-label="קריאטין" className={box} data-testid="creatine">
-        <p className="font-semibold">💊 קריאטין</p>
-        <label className="mt-3 flex flex-col gap-1 text-sm text-ink-2">
+        <label className=" flex flex-col gap-1 text-sm text-ink-2">
           התחלתי ב-
           <input
             type="date"
@@ -581,7 +626,7 @@ function CreatineField({ today }: { today: string }) {
     return (
       <section aria-label="קריאטין" className={`${box} flex items-center gap-3`} data-testid="creatine">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">💊 לוקח קריאטין?</p>
+          <p className="font-semibold">לוקח קריאטין?</p>
           <p className="text-xs text-ink-3">הוא מוסיף לשרירים ~{kgFmt.format(creatineFullKg(bodyKg))} ק״ג מים בשבועות הראשונים — האתר יראה את זה במשקל ובהשוואה לקלוריות.</p>
         </div>
         <button type="button" onClick={() => setEditing(true)} className="pressable min-h-10 shrink-0 rounded-full bg-surface-2 px-3 text-sm font-medium">
@@ -601,8 +646,7 @@ function CreatineField({ today }: { today: string }) {
     <section aria-label="קריאטין" className={box} data-testid="creatine">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-semibold">💊 קריאטין</p>
-          <p className="text-xs text-ink-3">
+          <p className="text-sm text-ink-2">
             {stopped ? `\u2066${dateShort(c.start)}–${dateShort(c.stop!)}\u2069` : `מ-${dateShort(c.start)}`} · {c.loading ? 'העמסה ואז תחזוקה' : '3–5 ג׳ ביום'}
           </p>
           {lastBreak && (
@@ -742,9 +786,7 @@ function QuickEntry({ latest }: { latest: WeightPoint | null }) {
           <span className="text-surplus">משקל בין 20 ל-400 ק״ג</span>
         ) : existing ? (
           <span>כבר יש שקילה ביום הזה ({fmtKg(existing.weight_kg)}) — השמירה תעדכן אותה</span>
-        ) : (
-          <span>מעדכן גם את חישוב השריפה</span>
-        )}
+        ) : null}
       </div>
     </form>
   )

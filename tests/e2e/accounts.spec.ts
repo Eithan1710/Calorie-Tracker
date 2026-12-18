@@ -547,6 +547,7 @@ test('weight: the energy balance between the two weigh-ins uses the same daily n
   await login(page, 'איתן', '123456')
   await expect(page.getByRole('heading', { name: 'היום' })).toBeVisible()
   await openWeight(page)
+  await page.getByRole('button', { name: /^מאזן מול המשקל/ }).click()
   // each day: 1,500 resting + 300 active + 95 everyday energy the iPhone can't see (self-care + awake time at home
   // at 1.05–1.5 × rest, walking from the steps taken out) + 167 digestion (25% P · 7.5% C · 2% F) = 2,063 burned − 1,600 eaten = 463
   const b = page.getByTestId('weighin-balance')
@@ -590,6 +591,9 @@ test('balance vs scale: pick any two weigh-ins', async ({ page }) => {
   await login(page, 'איתן', '123456')
   await expect(page.getByRole('heading', { name: 'היום' })).toBeVisible()
   await openWeight(page)
+  // the deeper checks are closed until asked for
+  await expect(page.getByTestId('weighin-balance')).toHaveCount(0)
+  await page.getByRole('button', { name: /^מאזן מול המשקל/ }).click()
   const sec = page.getByRole('region', { name: 'מאזן מול המשקל' })
   const b = sec.getByTestId('weighin-balance')
   // by default: the latest weigh-in at least a week before the last one → 29.9 → 6.10, 7 days
@@ -621,6 +625,7 @@ test('balance vs scale: pick any two weigh-ins', async ({ page }) => {
   await expect(entry.getByTestId('weight-jump')).toHaveCount(0)
 
   // creatine from 29.9: its water shows under the weight, on the chart and in the comparison (synced)
+  await page.getByRole('button', { name: /^קריאטין/ }).click()
   const cr = page.getByRole('region', { name: 'קריאטין' })
   await cr.getByRole('button', { name: 'סמן התחלה' }).click()
   await cr.getByLabel('התחלתי ב-').fill('2026-09-29')
