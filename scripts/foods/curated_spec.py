@@ -496,7 +496,7 @@ FOODS = [
       {'cup': 240, 'serving': 60}, alt=['fdc:171891'], note='קפה מחולט (≈1 קק״ל ל-100 מ״ל); אספרסו כמעט זהה בכמויות של כוס'),
     # raspberry syrup with soda water, 1:6 as the bottle says
     E('lemonade', 'לימונדה', 'Lemonade (sweetened)', '🍋', ['לימונדה', 'כוס לימונדה', 'לימונדה מתוקה'], 'as_sold', 'moh:4866',
-      {'cup': 250, 'glass': 250, 'serving': 250, 'bottle': 330}),
+      {'cup': 250, 'serving': 250, 'bottle': 330}),
     E('raspberry_soda', 'פטל מוגז', 'Raspberry syrup with soda water', '🥤', ['פטל מוגז', 'סודה פטל', 'סודה עם פטל', 'פטל עם סודה'], 'as_sold',
       R([('moh:4538', 1), ('moh:4842', 6)], 'סירופ פטל + מי סודה, 1:6'), {'cup': 250, 'can': 330, 'serving': 330}),
     E('cola', 'קולה', 'Cola / sweetened soft drink', '🥤', ['קולה', 'קוקה קולה', 'ספרייט', 'פאנטה', 'משקה מוגז', 'שתייה מתוקה', 'פפסי'], 'as_sold', 'moh:4843',
