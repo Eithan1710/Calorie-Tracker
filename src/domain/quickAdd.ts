@@ -153,6 +153,7 @@ export const QUICK_CATEGORIES: QuickCategory[] = [
         none: 'בלי פיתה זעתר',
         choices: yes('פיתה זעתר בצד', 'zaatar_pita', 30, 10),
       },
+      { id: 'lemonade', title: 'לימונדה?', optional: true, none: 'בלי לימונדה', choices: yes('לימונדה', 'lemonade', 250, 50) },
     ],
   },
   {

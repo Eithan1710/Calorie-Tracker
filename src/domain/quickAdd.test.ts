@@ -71,14 +71,24 @@ describe('quick add — Frishman', () => {
   })
 
   it('oil, garlic-lemon and pita: yes / no each', () => {
-    const all = quickMeal(frishman, { oil: ['yes'], garlic_lemon: ['yes'], pita: ['yes'], zaatar: ['yes'] })!
+    const all = quickMeal(frishman, { oil: ['yes'], garlic_lemon: ['yes'], pita: ['yes'], zaatar: ['yes'], lemonade: null })!
     expect(all.items.map((i) => i.db_key)).toEqual(['frishman_salad', 'frishman_chicken', 'olive_oil', 'garlic_lemon', 'pita', 'zaatar_pita'])
     expect(all.items.at(-1)!.grams).toBe(30)
     expect(all.totals.calories).toBeCloseTo(75 + 250 + 120 + 15 + kcalOf('pita', 100) + kcalOf('zaatar_pita', 30), -1)
     expect(all.title).toBe('פרישמן: סלט חזה עוף עם שמן זית (כף), שום לימון (כפית), פיתה ופיתה זעתר בצד')
-    const none = quickMeal(frishman, { oil: null, garlic_lemon: null, pita: null, zaatar: null })!
+    const none = quickMeal(frishman, { oil: null, garlic_lemon: null, pita: null, zaatar: null, lemonade: null })!
     expect(none.items).toHaveLength(2)
     expect(none.title).toBe('פרישמן: סלט חזה עוף')
+  })
+})
+
+describe('quick add — Frishman lemonade', () => {
+  it('לימונדה? yes = a 250 ml glass, 160 kcal', () => {
+    const m = quickMeal(frishman, { oil: null, garlic_lemon: null, pita: null, zaatar: null, lemonade: ['yes'] })!
+    expect(m.items.map((i) => i.db_key)).toEqual(['frishman_salad', 'frishman_chicken', 'lemonade'])
+    expect(m.items.at(-1)!.grams).toBe(250)
+    expect(m.title).toBe('פרישמן: סלט חזה עוף עם לימונדה')
+    expect(kcalOf('lemonade', 250)).toBe(160)
   })
 })
 
