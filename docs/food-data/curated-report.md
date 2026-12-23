@@ -5,7 +5,7 @@ kcal: old value → new value from the referenced record. "alt" = other records 
 (⚠️ = differs by more than 15 %, see the note in the spec). Carbohydrates are *available* carbs
 (without fibre), as on Israeli labels; USDA totals were converted by subtracting fibre.
 
-Entries: 242 (previous table: ?).
+Entries: 243 (previous table: ?).
 
 | key | שם | kcal לפני | kcal עכשיו | שינוי | אימות | מקור | השוואה | דגלים |
 |---|---|---|---|---|---|---|---|---|
@@ -244,6 +244,7 @@ Entries: 242 (previous table: ?).
 | `sufganiya` | סופגנייה | חדש | 376 |  | label | `moh:2451` סופגניה מבצק שמרים,עם ריבה, מטוגנת, בונז'ור |  |  |
 | `cafe_hafuch` | קפה הפוך | חדש | 52 |  | recipe | מתכון: 200 מ״ל חלב 3% + אספרסו (`moh:15` + `fdc:171891`) |  |  |
 | `black_coffee` | קפה שחור / אספרסו | חדש | 1 |  | official | `fdc:171890` Beverages, coffee, brewed, prepared with tap water | `fdc:171891` 9 (+800%) ⚠️ |  |
+| `lemonade` | לימונדה | חדש | 64 |  | official | `moh:4866` משקה קל, לימונדה |  |  |
 | `raspberry_soda` | פטל מוגז | חדש | 44 |  | recipe | מתכון: סירופ פטל + מי סודה, 1:6 (`moh:4538` + `moh:4842`) |  |  |
 | `cola` | קולה | חדש | 37 |  | official | `moh:4843` משקה קל, קולה, כולל פפסי קולה, RC קולה, קוקה קולה |  |  |
 | `cola_zero` | קולה זירו / דיאט | חדש | 2 |  | official | `moh:4844` משקה קל, קולה, ללא סוכר, דיאט |  |  |
