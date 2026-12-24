@@ -23,7 +23,7 @@ describe('quick add — protein yogurt', () => {
   it('offers every protein yogurt of the database', () => {
     expect(yogurt.steps[0].choices.flatMap((c) => c.parts.map((p) => p.key)).sort()).toEqual([
       'protein_yogurt', 'yoplait_go', 'yoplait_go_apple_pie', 'yoplait_go_berries', 'yoplait_go_cherry',
-      'yoplait_go_kiwi', 'yoplait_go_mango', 'yoplait_go_peach', 'yoplait_go_pineapple',
+      'yoplait_go_kiwi', 'yoplait_go_mango', 'yoplait_go_peach', 'yoplait_go_pineapple', 'yoplait_go_vanilla',
     ])
   })
 
@@ -195,5 +195,14 @@ describe('quick add — more GO flavours and M&M\'s', () => {
     ])
     expect(m.totals.calories).toBe(kcalOf('yoplait_go_pineapple', 200) + kcalOf('mnms', 15))
     expect(kcalOf('yoplait_go_pineapple', 200)).toBe(142)
+  })
+})
+
+describe('quick add — GO vanilla', () => {
+  it('a 200 g cup = 122 kcal, 20 g protein (Tnuva label)', () => {
+    const m = quickMeal(yogurt, { yogurt: ['yoplait_go_vanilla'], carb: null, sweetener: null, chocolate: null })!
+    expect(m.items.map((i) => [i.db_key, i.grams])).toEqual([['yoplait_go_vanilla', 200]])
+    expect(m.totals.calories).toBe(122)
+    expect(m.totals.protein_g).toBe(20)
   })
 })
