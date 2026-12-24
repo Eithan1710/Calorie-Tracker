@@ -94,6 +94,7 @@ export const QUICK_CATEGORIES: QuickCategory[] = [
           one('yoplait_go_cherry', 'GO דובדבן', 'yoplait_go_cherry', 200, 50),
           one('yoplait_go', 'GO טבעי', 'yoplait_go', 200, 50),
           one('yoplait_go_pineapple', 'GO אננס מקורמל', 'yoplait_go_pineapple', 200, 50),
+          one('yoplait_go_vanilla', 'GO וניל (אוורירי)', 'yoplait_go_vanilla', 200, 50),
           one('yoplait_go_mango', 'GO מנגו', 'yoplait_go_mango', 200, 50),
           one('yoplait_go_berries', 'GO פירות יער (אוורירי)', 'yoplait_go_berries', 200, 50),
           one('yoplait_go_kiwi', 'GO לייט קיווי', 'yoplait_go_kiwi', 200, 50),

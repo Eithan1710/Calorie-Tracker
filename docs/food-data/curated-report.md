@@ -5,7 +5,7 @@ kcal: old value → new value from the referenced record. "alt" = other records 
 (⚠️ = differs by more than 15 %, see the note in the spec). Carbohydrates are *available* carbs
 (without fibre), as on Israeli labels; USDA totals were converted by subtracting fibre.
 
-Entries: 243 (previous table: ?).
+Entries: 244 (previous table: ?).
 
 | key | שם | kcal לפני | kcal עכשיו | שינוי | אימות | מקור | השוואה | דגלים |
 |---|---|---|---|---|---|---|---|---|
@@ -68,6 +68,7 @@ Entries: 243 (previous table: ?).
 | `yoplait_go_cherry` | יוגורט חלבון GO דובדבן (יופלה) | חדש | 63 |  | label | תווית: יופלה GO דובדבן — לפי התווית, לגביע של 200 ג׳ |  |  |
 | `yoplait_go_apple_pie` | יוגורט חלבון GO פאי תפוחים (יופלה) | חדש | 71 |  | label | `off:7290116936215` Protein Yoghurt Apple Pie Flavour |  |  |
 | `yoplait_go_pineapple` | יוגורט חלבון GO אננס מקורמל (יופלה) | חדש | 71 |  | label | תווית: יופלה GO אננס מקורמל 1.5% — התווית ב-Open Food Facts |  |  |
+| `yoplait_go_vanilla` | יוגורט חלבון GO אוורירי וניל (יופלה) | חדש | 61 |  | label | תווית: יופלה GO אוורירי בטעם וניל 1% — עמוד המוצר באתר תנובה |  |  |
 | `yoplait_go_mango` | יוגורט חלבון GO מנגו (יופלה) | חדש | 64 |  | label | `off:7290116934402` Go Yogurt, Mango |  |  |
 | `yoplait_go_berries` | יוגורט חלבון GO אוורירי פירות יער (יופלה) | חדש | 64 |  | label | `off:7290116932491` יוגורט מוקצף עם פירות יער |  |  |
 | `yoplait_go_kiwi` | יוגורט חלבון GO לייט קיווי (יופלה) | חדש | 62 |  | label | `off:7290116934433` Go Yoplait Light קיווי |  |  |
